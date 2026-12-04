@@ -1,0 +1,77 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="0fabc9aa-441b-4d7c-8fee-cf60d889e39a" name="ZhengYiXi@DESKTOP-LAPHHR1 2026-11-25 13:39:38" runUser="DESKTOP-LAPHHR1\ZhengYiXi" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-11-25T13:39:38.7680603+08:00" queuing="2026-11-25T13:39:38.7680605+08:00" start="2026-11-25T13:39:33.8853107+08:00" finish="2026-11-25T13:40:20.0119809+08:00" />
+  <TestSettings name="default" id="3bea2e98-228a-44fd-b811-3f400afd5de0">
+    <Deployment runDeploymentRoot="ZhengYiXi_DESKTOP-LAPHHR1_2026-11-25_13_39_38" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="927c1ac2-bbdd-4cae-b045-c531cfdd0213" testId="5e5c5570-9156-a21a-a0d5-d62ce9810a34" testName="Rcs.Core.Tests.TrafficCoordinationTests.四车随机跑_两两无碰撞无饥饿" computerName="DESKTOP-LAPHHR1" duration="00:00:30.1726180" startTime="2026-11-25T13:39:38.7589711+08:00" endTime="2026-11-25T13:40:08.9161324+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="927c1ac2-bbdd-4cae-b045-c531cfdd0213" />
+    <UnitTestResult executionId="1dd6091e-81b4-4882-a48e-43bb1827b8dd" testId="db6cd942-0dee-a43d-c440-353bcef1aae5" testName="Rcs.Core.Tests.TrafficCoordinationTests.单车无协调器_行为不变" computerName="DESKTOP-LAPHHR1" duration="00:00:00.0045918" startTime="2026-11-25T13:40:19.9743936+08:00" endTime="2026-11-25T13:40:19.9744409+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="1dd6091e-81b4-4882-a48e-43bb1827b8dd" />
+    <UnitTestResult executionId="339b194a-4aba-45f6-ba85-d2495363881e" testId="81fa0c3d-7b37-8269-9da3-40bcc066564d" testName="Rcs.Core.Tests.TrafficCoordinationTests.狭窄通道相向通行_无碰撞且能恢复" computerName="DESKTOP-LAPHHR1" duration="00:00:07.5856724" startTime="2026-11-25T13:40:12.3788871+08:00" endTime="2026-11-25T13:40:19.9700413+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="339b194a-4aba-45f6-ba85-d2495363881e">
+      <Output>
+        <ErrorInfo>
+          <Message>120 秒内两车应都到达（让行/绕路后恢复）</Message>
+          <StackTrace>   at Rcs.Core.Tests.TrafficCoordinationTests.狭窄通道相向通行_无碰撞且能恢复() in C:\Users\ZhengYiXi\source\repos\RCS\Rcs.Tests\Unit\TrafficCoordinationTests.cs:line 128&#xD;
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)&#xD;
+   at System.Reflection.RuntimeMethodInfo.Invoke(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="48bf894a-4ffb-4420-9775-2e707d7eede5" testId="c1f19db2-dfed-f8d4-531d-d4eb2ed71eca" testName="Rcs.Core.Tests.TrafficCoordinationTests.交叉路口垂直穿越_无碰撞" computerName="DESKTOP-LAPHHR1" duration="00:00:03.4623815" startTime="2026-11-25T13:40:08.9178873+08:00" endTime="2026-11-25T13:40:12.3784012+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="48bf894a-4ffb-4420-9775-2e707d7eede5" />
+    <UnitTestResult executionId="5c731a47-7c5c-420d-9730-0d9cb707bc9e" testId="d30eb57b-e666-e0b3-07ec-62cad852d5ea" testName="Rcs.Core.Tests.TrafficCoordinationTests.开放区域两车随机跑_无碰撞无饥饿" computerName="DESKTOP-LAPHHR1" duration="00:00:03.8474010" startTime="2026-11-25T13:39:34.8905641+08:00" endTime="2026-11-25T13:39:38.7431118+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="5c731a47-7c5c-420d-9730-0d9cb707bc9e" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="Rcs.Core.Tests.TrafficCoordinationTests.四车随机跑_两两无碰撞无饥饿" storage="c:\users\zhengyixi\source\repos\rcs\rcs.tests\unit\bin\debug\net10.0\rcs.core.tests.dll" id="5e5c5570-9156-a21a-a0d5-d62ce9810a34">
+      <Execution id="927c1ac2-bbdd-4cae-b045-c531cfdd0213" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\Rcs.Tests\Unit\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.TrafficCoordinationTests" name="四车随机跑_两两无碰撞无饥饿" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.TrafficCoordinationTests.交叉路口垂直穿越_无碰撞" storage="c:\users\zhengyixi\source\repos\rcs\rcs.tests\unit\bin\debug\net10.0\rcs.core.tests.dll" id="c1f19db2-dfed-f8d4-531d-d4eb2ed71eca">
+      <Execution id="48bf894a-4ffb-4420-9775-2e707d7eede5" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\Rcs.Tests\Unit\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.TrafficCoordinationTests" name="交叉路口垂直穿越_无碰撞" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.TrafficCoordinationTests.开放区域两车随机跑_无碰撞无饥饿" storage="c:\users\zhengyixi\source\repos\rcs\rcs.tests\unit\bin\debug\net10.0\rcs.core.tests.dll" id="d30eb57b-e666-e0b3-07ec-62cad852d5ea">
+      <Execution id="5c731a47-7c5c-420d-9730-0d9cb707bc9e" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\Rcs.Tests\Unit\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.TrafficCoordinationTests" name="开放区域两车随机跑_无碰撞无饥饿" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.TrafficCoordinationTests.狭窄通道相向通行_无碰撞且能恢复" storage="c:\users\zhengyixi\source\repos\rcs\rcs.tests\unit\bin\debug\net10.0\rcs.core.tests.dll" id="81fa0c3d-7b37-8269-9da3-40bcc066564d">
+      <Execution id="339b194a-4aba-45f6-ba85-d2495363881e" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\Rcs.Tests\Unit\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.TrafficCoordinationTests" name="狭窄通道相向通行_无碰撞且能恢复" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.TrafficCoordinationTests.单车无协调器_行为不变" storage="c:\users\zhengyixi\source\repos\rcs\rcs.tests\unit\bin\debug\net10.0\rcs.core.tests.dll" id="db6cd942-0dee-a43d-c440-353bcef1aae5">
+      <Execution id="1dd6091e-81b4-4882-a48e-43bb1827b8dd" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\Rcs.Tests\Unit\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.TrafficCoordinationTests" name="单车无协调器_行为不变" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="5e5c5570-9156-a21a-a0d5-d62ce9810a34" executionId="927c1ac2-bbdd-4cae-b045-c531cfdd0213" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="db6cd942-0dee-a43d-c440-353bcef1aae5" executionId="1dd6091e-81b4-4882-a48e-43bb1827b8dd" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="81fa0c3d-7b37-8269-9da3-40bcc066564d" executionId="339b194a-4aba-45f6-ba85-d2495363881e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c1f19db2-dfed-f8d4-531d-d4eb2ed71eca" executionId="48bf894a-4ffb-4420-9775-2e707d7eede5" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d30eb57b-e666-e0b3-07ec-62cad852d5ea" executionId="5c731a47-7c5c-420d-9730-0d9cb707bc9e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="列表中未列出的结果" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="所有已加载的结果" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Failed">
+    <Counters total="5" executed="5" passed="4" failed="1" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.4+50e68bbb8b (64-bit .NET 10.0.15)&#xD;
+[xUnit.net 00:00:00.26]   Discovering: Rcs.Core.Tests&#xD;
+[xUnit.net 00:00:00.31]   Discovered:  Rcs.Core.Tests&#xD;
+[xUnit.net 00:00:00.33]   Starting:    Rcs.Core.Tests&#xD;
+[xUnit.net 00:00:45.43]       120 秒内两车应都到达（让行/绕路后恢复）&#xD;
+[xUnit.net 00:00:45.43]       Stack Trace:&#xD;
+[xUnit.net 00:00:45.43]         C:\Users\ZhengYiXi\source\repos\RCS\Rcs.Tests\Unit\TrafficCoordinationTests.cs(128,0): at Rcs.Core.Tests.TrafficCoordinationTests.狭窄通道相向通行_无碰撞且能恢复()&#xD;
+[xUnit.net 00:00:45.43]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)&#xD;
+[xUnit.net 00:00:45.43]            at System.Reflection.RuntimeMethodInfo.Invoke(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)&#xD;
+[xUnit.net 00:00:45.43]   Finished:    Rcs.Core.Tests&#xD;
+</StdOut>
+    </Output>
+    <RunInfos>
+      <RunInfo computerName="DESKTOP-LAPHHR1" outcome="Error" timestamp="2026-11-25T13:40:19.9722515+08:00">
+        <Text>[xUnit.net 00:00:45.43]     Rcs.Core.Tests.TrafficCoordinationTests.狭窄通道相向通行_无碰撞且能恢复 [FAIL]</Text>
+      </RunInfo>
+    </RunInfos>
+  </ResultSummary>
+</TestRun>

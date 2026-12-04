@@ -1,0 +1,232 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="189db37f-f71b-484f-9317-fdea3e599116" name="ZhengYiXi@DESKTOP-LAPHHR1 2026-11-23 11:44:11" runUser="DESKTOP-LAPHHR1\ZhengYiXi" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-11-23T11:44:11.5354339+08:00" queuing="2026-11-23T11:44:11.5354341+08:00" start="2026-11-23T11:44:11.0006742+08:00" finish="2026-11-23T11:44:11.5578237+08:00" />
+  <TestSettings name="default" id="9526cc4a-18c7-4a08-b85a-64f4ddab238a">
+    <Deployment runDeploymentRoot="ZhengYiXi_DESKTOP-LAPHHR1_2026-11-23_11_44_11" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="434e530c-3264-483b-bd17-066c198b559c" testId="8ad391e5-34bb-4eaa-192d-9809203e0d45" testName="Rcs.Core.Tests.SpeedTests.上限速度越高全程耗时越短" computerName="DESKTOP-LAPHHR1" duration="00:00:00.0021903" startTime="2026-11-23T11:44:11.5023486+08:00" endTime="2026-11-23T11:44:11.5223148+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="434e530c-3264-483b-bd17-066c198b559c" />
+    <UnitTestResult executionId="d8ee3cfa-0354-446f-9d61-060a3c7b6fba" testId="d7de16a9-8e95-64d5-6828-4236691f272a" testName="Rcs.Core.Tests.AccelerationTests.从零加速到上限所需时间应等于上限除以加速度" computerName="DESKTOP-LAPHHR1" duration="00:00:00.0001047" startTime="2026-11-23T11:44:11.5221952+08:00" endTime="2026-11-23T11:44:11.5222138+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d8ee3cfa-0354-446f-9d61-060a3c7b6fba" />
+    <UnitTestResult executionId="68cd3345-dcd5-471e-a2c6-3e2b2a5c6632" testId="9abe47bd-248f-8fdf-9b4d-bb1b200294d5" testName="Rcs.Core.Tests.AccelerationTests.加速度足够大时应表现为瞬时到达上限" computerName="DESKTOP-LAPHHR1" duration="00:00:00.0000727" startTime="2026-11-23T11:44:11.5023206+08:00" endTime="2026-11-23T11:44:11.5023764+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="68cd3345-dcd5-471e-a2c6-3e2b2a5c6632" />
+    <UnitTestResult executionId="017232bf-87b1-4df8-a7fd-cbb3acbd8c5d" testId="8c32a4e2-7743-1c3c-b0a0-c6baebaaf062" testName="Rcs.Core.Tests.ManualDriveTests.长按前进的距离应明显多于逐格停走" computerName="DESKTOP-LAPHHR1" duration="00:00:00.0012358" startTime="2026-11-23T11:44:11.5255002+08:00" endTime="2026-11-23T11:44:11.5255165+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="017232bf-87b1-4df8-a7fd-cbb3acbd8c5d" />
+    <UnitTestResult executionId="8a5d38f4-f913-4566-83c0-3b31ce046abb" testId="9e9b0259-2d96-322b-eaac-4e0d509ec215" testName="Rcs.Core.Tests.ManualDriveTests.直行一格的耗时应符合三角形速度曲线" computerName="DESKTOP-LAPHHR1" duration="00:00:00.0004119" startTime="2026-11-23T11:44:11.5256622+08:00" endTime="2026-11-23T11:44:11.5256784+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="8a5d38f4-f913-4566-83c0-3b31ce046abb" />
+    <UnitTestResult executionId="fd9813ad-d949-47d0-9866-fc9e2aa638b2" testId="d57a279c-cdba-49f6-0d26-1ac905ee7dad" testName="Rcs.Core.Tests.SpeedTests.默认加速度应为1米每二次方秒" computerName="DESKTOP-LAPHHR1" duration="00:00:00.0000743" startTime="2026-11-23T11:44:11.5247107+08:00" endTime="2026-11-23T11:44:11.5247287+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="fd9813ad-d949-47d0-9866-fc9e2aa638b2" />
+    <UnitTestResult executionId="469690e4-6805-4b41-af2f-22c41b6a56a0" testId="7bdbf826-11b8-c605-8c94-c0e5e32a1dc5" testName="Rcs.Core.Tests.AccelerationTests.有限距离内不应跑满上限而应提前减速" computerName="DESKTOP-LAPHHR1" duration="00:00:00.0055844" startTime="2026-11-23T11:44:11.5020429+08:00" endTime="2026-11-23T11:44:11.5021853+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="469690e4-6805-4b41-af2f-22c41b6a56a0" />
+    <UnitTestResult executionId="b8707521-ad91-40bf-8034-21e2ce3ff704" testId="329e305c-adf1-f359-ec50-a89bcdb82dff" testName="Rcs.Core.Tests.ManualDriveTests.长按前进应连续跨格而不是一格一停" computerName="DESKTOP-LAPHHR1" duration="00:00:00.0005754" startTime="2026-11-23T11:44:11.5261487+08:00" endTime="2026-11-23T11:44:11.5261672+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b8707521-ad91-40bf-8034-21e2ce3ff704" />
+    <UnitTestResult executionId="eb1c858f-c359-4d86-98b4-a2a74f6e37d2" testId="f5df7550-58cc-a8e7-b62b-f2e6bafea5be" testName="Rcs.Core.Tests.AccelerationTests.减速段必须精确停在终点不得超调" computerName="DESKTOP-LAPHHR1" duration="00:00:00.0035890" startTime="2026-11-23T11:44:11.4828691+08:00" endTime="2026-11-23T11:44:11.4962155+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="eb1c858f-c359-4d86-98b4-a2a74f6e37d2" />
+    <UnitTestResult executionId="7696d190-e897-48e5-95cb-a01970b1df68" testId="44cad398-3cab-6fff-a039-f83914475047" testName="Rcs.Core.Tests.AccelerationTests.加速度非法值应被钳住而不是崩溃" computerName="DESKTOP-LAPHHR1" duration="00:00:00.0001616" startTime="2026-11-23T11:44:11.5224359+08:00" endTime="2026-11-23T11:44:11.5224524+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="7696d190-e897-48e5-95cb-a01970b1df68" />
+    <UnitTestResult executionId="6c2abdd9-6159-4e02-ae38-13cc564eef33" testId="e3a84b47-b45d-4de1-7c17-a3a720a64710" testName="Rcs.Core.Tests.SpeedTests.无阻力时应精确加速到设定上限而不会超速" computerName="DESKTOP-LAPHHR1" duration="00:00:00.0013887" startTime="2026-11-23T11:44:11.5223783+08:00" endTime="2026-11-23T11:44:11.5224767+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6c2abdd9-6159-4e02-ae38-13cc564eef33" />
+    <UnitTestResult executionId="0d9dae95-3ce0-4312-9d2e-d976b206ee24" testId="3c04c5c2-5b9f-9121-f065-855436cdcdf9" testName="Rcs.Core.Tests.ManualDriveTests.长按到地图边界应安全停下而不是越界" computerName="DESKTOP-LAPHHR1" duration="00:00:00.0008410" startTime="2026-11-23T11:44:11.5257935+08:00" endTime="2026-11-23T11:44:11.5258096+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="0d9dae95-3ce0-4312-9d2e-d976b206ee24" />
+    <UnitTestResult executionId="59d8033c-d6bd-4808-ba5b-2cb4d6267e04" testId="70322668-2282-d03e-4c41-b758c9afc2ae" testName="Rcs.Core.Tests.SpeedTests.运行途中下调上限速度应立即生效" computerName="DESKTOP-LAPHHR1" duration="00:00:00.0010169" startTime="2026-11-23T11:44:11.5240536+08:00" endTime="2026-11-23T11:44:11.5246683+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="59d8033c-d6bd-4808-ba5b-2cb4d6267e04" />
+    <UnitTestResult executionId="08ad04fd-9532-4b8c-a7be-7fcc3fa225fa" testId="7b2bb581-cccc-1a9b-bbbc-698b34f47dfe" testName="Rcs.Core.Tests.ManualDriveTests.跨格途中按转向键必须先刹停到格心再转" computerName="DESKTOP-LAPHHR1" duration="00:00:00.0027276" startTime="2026-11-23T11:44:11.5223237+08:00" endTime="2026-11-23T11:44:11.5244502+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="08ad04fd-9532-4b8c-a7be-7fcc3fa225fa" />
+    <UnitTestResult executionId="90b95414-79f7-41ff-82a7-b786e011b72e" testId="fc0d9bd5-bc0d-d977-c69f-569f22ff1736" testName="Rcs.Core.Tests.SpeedTests.到达终点后速度必须归零" computerName="DESKTOP-LAPHHR1" duration="00:00:00.0051840" startTime="2026-11-23T11:44:11.5021611+08:00" endTime="2026-11-23T11:44:11.5022132+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="90b95414-79f7-41ff-82a7-b786e011b72e" />
+    <UnitTestResult executionId="11f4758f-5a20-4de6-bd8b-c970f2918a5d" testId="a7925a0a-e375-1e92-776f-d72d724a8767" testName="Rcs.Core.Tests.ManualDriveTests.按下转向键的当帧不应立刻改变朝向" computerName="DESKTOP-LAPHHR1" duration="00:00:00.0001151" startTime="2026-11-23T11:44:11.5245897+08:00" endTime="2026-11-23T11:44:11.5246075+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="11f4758f-5a20-4de6-bd8b-c970f2918a5d" />
+    <UnitTestResult executionId="25169c66-dee0-4396-aa34-1863e72939b9" testId="f211a8cb-9c6f-215b-5a84-de16344cf96c" testName="Rcs.Core.Tests.AccelerationTests.不同加速度达到上限的时间应与其倒数成正比" computerName="DESKTOP-LAPHHR1" duration="00:00:00.0016414" startTime="2026-11-23T11:44:11.5024460+08:00" endTime="2026-11-23T11:44:11.5024709+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="25169c66-dee0-4396-aa34-1863e72939b9" />
+    <UnitTestResult executionId="3a929922-24d3-4157-81ea-9911aafa92e6" testId="c41091ae-f4ce-06e2-e9bb-e2dfe80ea95f" testName="Rcs.Core.Tests.ManualDriveTests.轻点前进一格应在格心停住且速度归零" computerName="DESKTOP-LAPHHR1" duration="00:00:00.0004502" startTime="2026-11-23T11:44:11.5255545+08:00" endTime="2026-11-23T11:44:11.5255712+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3a929922-24d3-4157-81ea-9911aafa92e6" />
+    <UnitTestResult executionId="80e0a943-813c-4238-9954-f7b2023ec765" testId="3a05b39f-a576-ae7d-18d8-f54da80789f1" testName="Rcs.Core.Tests.SpeedTests.上限速度为0应允许原地不动而不是崩溃" computerName="DESKTOP-LAPHHR1" duration="00:00:00.0003989" startTime="2026-11-23T11:44:11.5019841+08:00" endTime="2026-11-23T11:44:11.5020638+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="80e0a943-813c-4238-9954-f7b2023ec765" />
+    <UnitTestResult executionId="aaeb7d22-2d7e-4394-aa7c-5dd1e4f66a37" testId="fa9ed80f-a7a9-0626-bdf8-38ba4fe67cba" testName="Rcs.Core.Tests.ManualDriveTests.长按期间按转向必须先刹停到格心" computerName="DESKTOP-LAPHHR1" duration="00:00:00.0011285" startTime="2026-11-23T11:44:11.5256098+08:00" endTime="2026-11-23T11:44:11.5256262+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="aaeb7d22-2d7e-4394-aa7c-5dd1e4f66a37" />
+    <UnitTestResult executionId="53d82b03-4e4c-4fdb-acfc-57a9022d75bb" testId="9aa8443c-92d9-a0f1-6c45-55cf6d252261" testName="Rcs.Core.Tests.ManualDriveTests.转向完成后再前进应沿新方向移动" computerName="DESKTOP-LAPHHR1" duration="00:00:00.0005158" startTime="2026-11-23T11:44:11.5254457+08:00" endTime="2026-11-23T11:44:11.5254634+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="53d82b03-4e4c-4fdb-acfc-57a9022d75bb" />
+    <UnitTestResult executionId="d8347170-0a4b-404e-8b39-30098fb3cdf0" testId="31c63800-8605-fc4d-bd43-1cd9514937df" testName="Rcs.Core.Tests.ManualDriveTests.旋转期间快照的朝向必须随时间变化" computerName="DESKTOP-LAPHHR1" duration="00:00:00.0132250" startTime="2026-11-23T11:44:11.4818334+08:00" endTime="2026-11-23T11:44:11.5218797+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d8347170-0a4b-404e-8b39-30098fb3cdf0" />
+    <UnitTestResult executionId="dfccec36-cb5a-428c-9278-48cb6e4eafe2" testId="54ec63e2-e80f-7b20-9d26-35e23e4bf9d5" testName="Rcs.Core.Tests.AccelerationTests.加速度越大同一段路的全程耗时越短" computerName="DESKTOP-LAPHHR1" duration="00:00:00.0009523" startTime="2026-11-23T11:44:11.5222560+08:00" endTime="2026-11-23T11:44:11.5223960+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="dfccec36-cb5a-428c-9278-48cb6e4eafe2" />
+    <UnitTestResult executionId="a7e9242c-2f90-40ad-9288-05eb201bea75" testId="29341f0a-653b-b236-9803-3e7c9fdc73da" testName="Rcs.Core.Tests.ManualDriveTests.手动转向后朝向应精确落在目标方向" computerName="DESKTOP-LAPHHR1" duration="00:00:00.0004086" startTime="2026-11-23T11:44:11.5253902+08:00" endTime="2026-11-23T11:44:11.5254077+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="a7e9242c-2f90-40ad-9288-05eb201bea75" />
+    <UnitTestResult executionId="20b742cd-7a44-4f3a-a4de-81330502a9f0" testId="021dde25-f13c-ad3e-3d6d-5e0a746c6c81" testName="Rcs.Core.Tests.AccelerationTests.首步速度应等于加速度乘步长" computerName="DESKTOP-LAPHHR1" duration="00:00:00.0000818" startTime="2026-11-23T11:44:11.5220654+08:00" endTime="2026-11-23T11:44:11.5221357+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="20b742cd-7a44-4f3a-a4de-81330502a9f0" />
+    <UnitTestResult executionId="8deaafa6-ab27-496b-9eb8-798fe9952356" testId="1165aa73-617a-f53e-6261-86bd84720303" testName="Rcs.Core.Tests.ManualDriveTests.手动转向应为原地旋转且位置不变速度为零" computerName="DESKTOP-LAPHHR1" duration="00:00:00.0002601" startTime="2026-11-23T11:44:11.5245228+08:00" endTime="2026-11-23T11:44:11.5245449+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="8deaafa6-ab27-496b-9eb8-798fe9952356" />
+    <UnitTestResult executionId="942e2c43-ba4f-4973-b380-a1b89cd737d8" testId="2812f044-4a02-5bc8-1caa-d6266394acd4" testName="Rcs.Core.Tests.SpeedTests.默认巡航速度应为5米每秒" computerName="DESKTOP-LAPHHR1" duration="00:00:00.0044566" startTime="2026-11-23T11:44:11.4828384+08:00" endTime="2026-11-23T11:44:11.4933122+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="942e2c43-ba4f-4973-b380-a1b89cd737d8" />
+    <UnitTestResult executionId="cfdf54b5-71ff-45f0-8eca-7f6c22bc94cc" testId="b6b3fa9d-eb16-e357-8ad2-2cc2f4602fa1" testName="Rcs.Core.Tests.SpeedTests.运行途中上调上限速度也应生效" computerName="DESKTOP-LAPHHR1" duration="00:00:00.0010254" startTime="2026-11-23T11:44:11.5234793+08:00" endTime="2026-11-23T11:44:11.5239691+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="cfdf54b5-71ff-45f0-8eca-7f6c22bc94cc" />
+    <UnitTestResult executionId="458d1510-47ae-41ab-8bc4-e05ac98391c8" testId="b37725fd-5efa-4320-9f76-3eecc8ffa236" testName="Rcs.Core.Tests.ManualDriveTests.手动模式与自动模式的九十度旋转耗时应当一致" computerName="DESKTOP-LAPHHR1" duration="00:00:00.0006514" startTime="2026-11-23T11:44:11.5246497+08:00" endTime="2026-11-23T11:44:11.5247872+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="458d1510-47ae-41ab-8bc4-e05ac98391c8" />
+    <UnitTestResult executionId="5fd14c25-ed03-470d-aa9a-b00aceb459ae" testId="3ad32a41-5307-f71c-585d-ffde8f9e9703" testName="Rcs.Core.Tests.ManualDriveTests.手动九十度转向的耗时应接近理论值" computerName="DESKTOP-LAPHHR1" duration="00:00:00.0004011" startTime="2026-11-23T11:44:11.5221163+08:00" endTime="2026-11-23T11:44:11.5222741+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="5fd14c25-ed03-470d-aa9a-b00aceb459ae" />
+    <UnitTestResult executionId="9b1f5b1d-ce72-424e-84f2-953b38423730" testId="2f0f703e-06ac-645a-b110-c5f06b45449a" testName="Rcs.Core.Tests.ManualDriveTests.到格心后朝向应保持不变" computerName="DESKTOP-LAPHHR1" duration="00:00:00.0019093" startTime="2026-11-23T11:44:11.5253183+08:00" endTime="2026-11-23T11:44:11.5253401+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9b1f5b1d-ce72-424e-84f2-953b38423730" />
+    <UnitTestResult executionId="4a97887b-fce1-43a9-8a6b-054cb433b12f" testId="37cbcf8c-7ebb-8157-870e-71f09b2297b5" testName="Rcs.Core.Tests.ManualDriveTests.连续三次轻点前进应依次停在相邻三个格心" computerName="DESKTOP-LAPHHR1" duration="00:00:00.0027337" startTime="2026-11-23T11:44:11.5248307+08:00" endTime="2026-11-23T11:44:11.5248480+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="4a97887b-fce1-43a9-8a6b-054cb433b12f" />
+    <UnitTestResult executionId="301fd003-5775-4dc0-8531-613a38554265" testId="c4d079f0-a83b-d4cd-4064-08d7bd611bed" testName="Rcs.Core.Tests.ManualDriveTests.直行一格应走出加减速曲线而不是匀速" computerName="DESKTOP-LAPHHR1" duration="00:00:00.0017893" startTime="2026-11-23T11:44:11.5248863+08:00" endTime="2026-11-23T11:44:11.5249035+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="301fd003-5775-4dc0-8531-613a38554265" />
+    <UnitTestResult executionId="a03271c2-728b-4689-ae18-18b2a4a1b7cd" testId="bd2ce3b8-4ebc-f17a-b302-7a769f760f06" testName="Rcs.Core.Tests.ManualDriveTests.增加加速度应缩短直行一格的时间" computerName="DESKTOP-LAPHHR1" duration="00:00:00.0008249" startTime="2026-11-23T11:44:11.5257249+08:00" endTime="2026-11-23T11:44:11.5257473+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="a03271c2-728b-4689-ae18-18b2a4a1b7cd" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="Rcs.Core.Tests.ManualDriveTests.旋转期间快照的朝向必须随时间变化" storage="c:\users\zhengyixi\source\repos\rcs\tests\rcs.core.tests\bin\debug\net10.0\rcs.core.tests.dll" id="31c63800-8605-fc4d-bd43-1cd9514937df">
+      <Execution id="d8347170-0a4b-404e-8b39-30098fb3cdf0" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.ManualDriveTests" name="旋转期间快照的朝向必须随时间变化" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.SpeedTests.运行途中上调上限速度也应生效" storage="c:\users\zhengyixi\source\repos\rcs\tests\rcs.core.tests\bin\debug\net10.0\rcs.core.tests.dll" id="b6b3fa9d-eb16-e357-8ad2-2cc2f4602fa1">
+      <Execution id="cfdf54b5-71ff-45f0-8eca-7f6c22bc94cc" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.SpeedTests" name="运行途中上调上限速度也应生效" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.AccelerationTests.有限距离内不应跑满上限而应提前减速" storage="c:\users\zhengyixi\source\repos\rcs\tests\rcs.core.tests\bin\debug\net10.0\rcs.core.tests.dll" id="7bdbf826-11b8-c605-8c94-c0e5e32a1dc5">
+      <Execution id="469690e4-6805-4b41-af2f-22c41b6a56a0" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.AccelerationTests" name="有限距离内不应跑满上限而应提前减速" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.AccelerationTests.减速段必须精确停在终点不得超调" storage="c:\users\zhengyixi\source\repos\rcs\tests\rcs.core.tests\bin\debug\net10.0\rcs.core.tests.dll" id="f5df7550-58cc-a8e7-b62b-f2e6bafea5be">
+      <Execution id="eb1c858f-c359-4d86-98b4-a2a74f6e37d2" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.AccelerationTests" name="减速段必须精确停在终点不得超调" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.ManualDriveTests.到格心后朝向应保持不变" storage="c:\users\zhengyixi\source\repos\rcs\tests\rcs.core.tests\bin\debug\net10.0\rcs.core.tests.dll" id="2f0f703e-06ac-645a-b110-c5f06b45449a">
+      <Execution id="9b1f5b1d-ce72-424e-84f2-953b38423730" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.ManualDriveTests" name="到格心后朝向应保持不变" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.ManualDriveTests.长按前进应连续跨格而不是一格一停" storage="c:\users\zhengyixi\source\repos\rcs\tests\rcs.core.tests\bin\debug\net10.0\rcs.core.tests.dll" id="329e305c-adf1-f359-ec50-a89bcdb82dff">
+      <Execution id="b8707521-ad91-40bf-8034-21e2ce3ff704" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.ManualDriveTests" name="长按前进应连续跨格而不是一格一停" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.ManualDriveTests.长按到地图边界应安全停下而不是越界" storage="c:\users\zhengyixi\source\repos\rcs\tests\rcs.core.tests\bin\debug\net10.0\rcs.core.tests.dll" id="3c04c5c2-5b9f-9121-f065-855436cdcdf9">
+      <Execution id="0d9dae95-3ce0-4312-9d2e-d976b206ee24" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.ManualDriveTests" name="长按到地图边界应安全停下而不是越界" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.ManualDriveTests.转向完成后再前进应沿新方向移动" storage="c:\users\zhengyixi\source\repos\rcs\tests\rcs.core.tests\bin\debug\net10.0\rcs.core.tests.dll" id="9aa8443c-92d9-a0f1-6c45-55cf6d252261">
+      <Execution id="53d82b03-4e4c-4fdb-acfc-57a9022d75bb" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.ManualDriveTests" name="转向完成后再前进应沿新方向移动" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.ManualDriveTests.直行一格应走出加减速曲线而不是匀速" storage="c:\users\zhengyixi\source\repos\rcs\tests\rcs.core.tests\bin\debug\net10.0\rcs.core.tests.dll" id="c4d079f0-a83b-d4cd-4064-08d7bd611bed">
+      <Execution id="301fd003-5775-4dc0-8531-613a38554265" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.ManualDriveTests" name="直行一格应走出加减速曲线而不是匀速" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.ManualDriveTests.长按前进的距离应明显多于逐格停走" storage="c:\users\zhengyixi\source\repos\rcs\tests\rcs.core.tests\bin\debug\net10.0\rcs.core.tests.dll" id="8c32a4e2-7743-1c3c-b0a0-c6baebaaf062">
+      <Execution id="017232bf-87b1-4df8-a7fd-cbb3acbd8c5d" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.ManualDriveTests" name="长按前进的距离应明显多于逐格停走" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.ManualDriveTests.手动转向后朝向应精确落在目标方向" storage="c:\users\zhengyixi\source\repos\rcs\tests\rcs.core.tests\bin\debug\net10.0\rcs.core.tests.dll" id="29341f0a-653b-b236-9803-3e7c9fdc73da">
+      <Execution id="a7e9242c-2f90-40ad-9288-05eb201bea75" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.ManualDriveTests" name="手动转向后朝向应精确落在目标方向" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.ManualDriveTests.直行一格的耗时应符合三角形速度曲线" storage="c:\users\zhengyixi\source\repos\rcs\tests\rcs.core.tests\bin\debug\net10.0\rcs.core.tests.dll" id="9e9b0259-2d96-322b-eaac-4e0d509ec215">
+      <Execution id="8a5d38f4-f913-4566-83c0-3b31ce046abb" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.ManualDriveTests" name="直行一格的耗时应符合三角形速度曲线" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.SpeedTests.上限速度为0应允许原地不动而不是崩溃" storage="c:\users\zhengyixi\source\repos\rcs\tests\rcs.core.tests\bin\debug\net10.0\rcs.core.tests.dll" id="3a05b39f-a576-ae7d-18d8-f54da80789f1">
+      <Execution id="80e0a943-813c-4238-9954-f7b2023ec765" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.SpeedTests" name="上限速度为0应允许原地不动而不是崩溃" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.ManualDriveTests.手动九十度转向的耗时应接近理论值" storage="c:\users\zhengyixi\source\repos\rcs\tests\rcs.core.tests\bin\debug\net10.0\rcs.core.tests.dll" id="3ad32a41-5307-f71c-585d-ffde8f9e9703">
+      <Execution id="5fd14c25-ed03-470d-aa9a-b00aceb459ae" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.ManualDriveTests" name="手动九十度转向的耗时应接近理论值" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.SpeedTests.到达终点后速度必须归零" storage="c:\users\zhengyixi\source\repos\rcs\tests\rcs.core.tests\bin\debug\net10.0\rcs.core.tests.dll" id="fc0d9bd5-bc0d-d977-c69f-569f22ff1736">
+      <Execution id="90b95414-79f7-41ff-82a7-b786e011b72e" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.SpeedTests" name="到达终点后速度必须归零" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.SpeedTests.无阻力时应精确加速到设定上限而不会超速" storage="c:\users\zhengyixi\source\repos\rcs\tests\rcs.core.tests\bin\debug\net10.0\rcs.core.tests.dll" id="e3a84b47-b45d-4de1-7c17-a3a720a64710">
+      <Execution id="6c2abdd9-6159-4e02-ae38-13cc564eef33" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.SpeedTests" name="无阻力时应精确加速到设定上限而不会超速" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.AccelerationTests.从零加速到上限所需时间应等于上限除以加速度" storage="c:\users\zhengyixi\source\repos\rcs\tests\rcs.core.tests\bin\debug\net10.0\rcs.core.tests.dll" id="d7de16a9-8e95-64d5-6828-4236691f272a">
+      <Execution id="d8ee3cfa-0354-446f-9d61-060a3c7b6fba" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.AccelerationTests" name="从零加速到上限所需时间应等于上限除以加速度" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.AccelerationTests.加速度越大同一段路的全程耗时越短" storage="c:\users\zhengyixi\source\repos\rcs\tests\rcs.core.tests\bin\debug\net10.0\rcs.core.tests.dll" id="54ec63e2-e80f-7b20-9d26-35e23e4bf9d5">
+      <Execution id="dfccec36-cb5a-428c-9278-48cb6e4eafe2" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.AccelerationTests" name="加速度越大同一段路的全程耗时越短" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.SpeedTests.上限速度越高全程耗时越短" storage="c:\users\zhengyixi\source\repos\rcs\tests\rcs.core.tests\bin\debug\net10.0\rcs.core.tests.dll" id="8ad391e5-34bb-4eaa-192d-9809203e0d45">
+      <Execution id="434e530c-3264-483b-bd17-066c198b559c" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.SpeedTests" name="上限速度越高全程耗时越短" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.SpeedTests.默认巡航速度应为5米每秒" storage="c:\users\zhengyixi\source\repos\rcs\tests\rcs.core.tests\bin\debug\net10.0\rcs.core.tests.dll" id="2812f044-4a02-5bc8-1caa-d6266394acd4">
+      <Execution id="942e2c43-ba4f-4973-b380-a1b89cd737d8" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.SpeedTests" name="默认巡航速度应为5米每秒" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.SpeedTests.运行途中下调上限速度应立即生效" storage="c:\users\zhengyixi\source\repos\rcs\tests\rcs.core.tests\bin\debug\net10.0\rcs.core.tests.dll" id="70322668-2282-d03e-4c41-b758c9afc2ae">
+      <Execution id="59d8033c-d6bd-4808-ba5b-2cb4d6267e04" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.SpeedTests" name="运行途中下调上限速度应立即生效" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.ManualDriveTests.按下转向键的当帧不应立刻改变朝向" storage="c:\users\zhengyixi\source\repos\rcs\tests\rcs.core.tests\bin\debug\net10.0\rcs.core.tests.dll" id="a7925a0a-e375-1e92-776f-d72d724a8767">
+      <Execution id="11f4758f-5a20-4de6-bd8b-c970f2918a5d" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.ManualDriveTests" name="按下转向键的当帧不应立刻改变朝向" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.ManualDriveTests.手动转向应为原地旋转且位置不变速度为零" storage="c:\users\zhengyixi\source\repos\rcs\tests\rcs.core.tests\bin\debug\net10.0\rcs.core.tests.dll" id="1165aa73-617a-f53e-6261-86bd84720303">
+      <Execution id="8deaafa6-ab27-496b-9eb8-798fe9952356" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.ManualDriveTests" name="手动转向应为原地旋转且位置不变速度为零" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.ManualDriveTests.轻点前进一格应在格心停住且速度归零" storage="c:\users\zhengyixi\source\repos\rcs\tests\rcs.core.tests\bin\debug\net10.0\rcs.core.tests.dll" id="c41091ae-f4ce-06e2-e9bb-e2dfe80ea95f">
+      <Execution id="3a929922-24d3-4157-81ea-9911aafa92e6" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.ManualDriveTests" name="轻点前进一格应在格心停住且速度归零" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.ManualDriveTests.连续三次轻点前进应依次停在相邻三个格心" storage="c:\users\zhengyixi\source\repos\rcs\tests\rcs.core.tests\bin\debug\net10.0\rcs.core.tests.dll" id="37cbcf8c-7ebb-8157-870e-71f09b2297b5">
+      <Execution id="4a97887b-fce1-43a9-8a6b-054cb433b12f" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.ManualDriveTests" name="连续三次轻点前进应依次停在相邻三个格心" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.ManualDriveTests.手动模式与自动模式的九十度旋转耗时应当一致" storage="c:\users\zhengyixi\source\repos\rcs\tests\rcs.core.tests\bin\debug\net10.0\rcs.core.tests.dll" id="b37725fd-5efa-4320-9f76-3eecc8ffa236">
+      <Execution id="458d1510-47ae-41ab-8bc4-e05ac98391c8" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.ManualDriveTests" name="手动模式与自动模式的九十度旋转耗时应当一致" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.AccelerationTests.加速度非法值应被钳住而不是崩溃" storage="c:\users\zhengyixi\source\repos\rcs\tests\rcs.core.tests\bin\debug\net10.0\rcs.core.tests.dll" id="44cad398-3cab-6fff-a039-f83914475047">
+      <Execution id="7696d190-e897-48e5-95cb-a01970b1df68" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.AccelerationTests" name="加速度非法值应被钳住而不是崩溃" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.ManualDriveTests.长按期间按转向必须先刹停到格心" storage="c:\users\zhengyixi\source\repos\rcs\tests\rcs.core.tests\bin\debug\net10.0\rcs.core.tests.dll" id="fa9ed80f-a7a9-0626-bdf8-38ba4fe67cba">
+      <Execution id="aaeb7d22-2d7e-4394-aa7c-5dd1e4f66a37" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.ManualDriveTests" name="长按期间按转向必须先刹停到格心" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.ManualDriveTests.增加加速度应缩短直行一格的时间" storage="c:\users\zhengyixi\source\repos\rcs\tests\rcs.core.tests\bin\debug\net10.0\rcs.core.tests.dll" id="bd2ce3b8-4ebc-f17a-b302-7a769f760f06">
+      <Execution id="a03271c2-728b-4689-ae18-18b2a4a1b7cd" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.ManualDriveTests" name="增加加速度应缩短直行一格的时间" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.AccelerationTests.不同加速度达到上限的时间应与其倒数成正比" storage="c:\users\zhengyixi\source\repos\rcs\tests\rcs.core.tests\bin\debug\net10.0\rcs.core.tests.dll" id="f211a8cb-9c6f-215b-5a84-de16344cf96c">
+      <Execution id="25169c66-dee0-4396-aa34-1863e72939b9" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.AccelerationTests" name="不同加速度达到上限的时间应与其倒数成正比" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.AccelerationTests.首步速度应等于加速度乘步长" storage="c:\users\zhengyixi\source\repos\rcs\tests\rcs.core.tests\bin\debug\net10.0\rcs.core.tests.dll" id="021dde25-f13c-ad3e-3d6d-5e0a746c6c81">
+      <Execution id="20b742cd-7a44-4f3a-a4de-81330502a9f0" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.AccelerationTests" name="首步速度应等于加速度乘步长" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.SpeedTests.默认加速度应为1米每二次方秒" storage="c:\users\zhengyixi\source\repos\rcs\tests\rcs.core.tests\bin\debug\net10.0\rcs.core.tests.dll" id="d57a279c-cdba-49f6-0d26-1ac905ee7dad">
+      <Execution id="fd9813ad-d949-47d0-9866-fc9e2aa638b2" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.SpeedTests" name="默认加速度应为1米每二次方秒" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.ManualDriveTests.跨格途中按转向键必须先刹停到格心再转" storage="c:\users\zhengyixi\source\repos\rcs\tests\rcs.core.tests\bin\debug\net10.0\rcs.core.tests.dll" id="7b2bb581-cccc-1a9b-bbbc-698b34f47dfe">
+      <Execution id="08ad04fd-9532-4b8c-a7be-7fcc3fa225fa" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.ManualDriveTests" name="跨格途中按转向键必须先刹停到格心再转" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.AccelerationTests.加速度足够大时应表现为瞬时到达上限" storage="c:\users\zhengyixi\source\repos\rcs\tests\rcs.core.tests\bin\debug\net10.0\rcs.core.tests.dll" id="9abe47bd-248f-8fdf-9b4d-bb1b200294d5">
+      <Execution id="68cd3345-dcd5-471e-a2c6-3e2b2a5c6632" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.AccelerationTests" name="加速度足够大时应表现为瞬时到达上限" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="8ad391e5-34bb-4eaa-192d-9809203e0d45" executionId="434e530c-3264-483b-bd17-066c198b559c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d7de16a9-8e95-64d5-6828-4236691f272a" executionId="d8ee3cfa-0354-446f-9d61-060a3c7b6fba" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9abe47bd-248f-8fdf-9b4d-bb1b200294d5" executionId="68cd3345-dcd5-471e-a2c6-3e2b2a5c6632" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="8c32a4e2-7743-1c3c-b0a0-c6baebaaf062" executionId="017232bf-87b1-4df8-a7fd-cbb3acbd8c5d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9e9b0259-2d96-322b-eaac-4e0d509ec215" executionId="8a5d38f4-f913-4566-83c0-3b31ce046abb" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d57a279c-cdba-49f6-0d26-1ac905ee7dad" executionId="fd9813ad-d949-47d0-9866-fc9e2aa638b2" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="7bdbf826-11b8-c605-8c94-c0e5e32a1dc5" executionId="469690e4-6805-4b41-af2f-22c41b6a56a0" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="329e305c-adf1-f359-ec50-a89bcdb82dff" executionId="b8707521-ad91-40bf-8034-21e2ce3ff704" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="f5df7550-58cc-a8e7-b62b-f2e6bafea5be" executionId="eb1c858f-c359-4d86-98b4-a2a74f6e37d2" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="44cad398-3cab-6fff-a039-f83914475047" executionId="7696d190-e897-48e5-95cb-a01970b1df68" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e3a84b47-b45d-4de1-7c17-a3a720a64710" executionId="6c2abdd9-6159-4e02-ae38-13cc564eef33" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="3c04c5c2-5b9f-9121-f065-855436cdcdf9" executionId="0d9dae95-3ce0-4312-9d2e-d976b206ee24" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="70322668-2282-d03e-4c41-b758c9afc2ae" executionId="59d8033c-d6bd-4808-ba5b-2cb4d6267e04" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="7b2bb581-cccc-1a9b-bbbc-698b34f47dfe" executionId="08ad04fd-9532-4b8c-a7be-7fcc3fa225fa" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="fc0d9bd5-bc0d-d977-c69f-569f22ff1736" executionId="90b95414-79f7-41ff-82a7-b786e011b72e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a7925a0a-e375-1e92-776f-d72d724a8767" executionId="11f4758f-5a20-4de6-bd8b-c970f2918a5d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="f211a8cb-9c6f-215b-5a84-de16344cf96c" executionId="25169c66-dee0-4396-aa34-1863e72939b9" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c41091ae-f4ce-06e2-e9bb-e2dfe80ea95f" executionId="3a929922-24d3-4157-81ea-9911aafa92e6" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="3a05b39f-a576-ae7d-18d8-f54da80789f1" executionId="80e0a943-813c-4238-9954-f7b2023ec765" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="fa9ed80f-a7a9-0626-bdf8-38ba4fe67cba" executionId="aaeb7d22-2d7e-4394-aa7c-5dd1e4f66a37" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9aa8443c-92d9-a0f1-6c45-55cf6d252261" executionId="53d82b03-4e4c-4fdb-acfc-57a9022d75bb" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="31c63800-8605-fc4d-bd43-1cd9514937df" executionId="d8347170-0a4b-404e-8b39-30098fb3cdf0" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="54ec63e2-e80f-7b20-9d26-35e23e4bf9d5" executionId="dfccec36-cb5a-428c-9278-48cb6e4eafe2" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="29341f0a-653b-b236-9803-3e7c9fdc73da" executionId="a7e9242c-2f90-40ad-9288-05eb201bea75" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="021dde25-f13c-ad3e-3d6d-5e0a746c6c81" executionId="20b742cd-7a44-4f3a-a4de-81330502a9f0" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="1165aa73-617a-f53e-6261-86bd84720303" executionId="8deaafa6-ab27-496b-9eb8-798fe9952356" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="2812f044-4a02-5bc8-1caa-d6266394acd4" executionId="942e2c43-ba4f-4973-b380-a1b89cd737d8" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b6b3fa9d-eb16-e357-8ad2-2cc2f4602fa1" executionId="cfdf54b5-71ff-45f0-8eca-7f6c22bc94cc" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b37725fd-5efa-4320-9f76-3eecc8ffa236" executionId="458d1510-47ae-41ab-8bc4-e05ac98391c8" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="3ad32a41-5307-f71c-585d-ffde8f9e9703" executionId="5fd14c25-ed03-470d-aa9a-b00aceb459ae" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="2f0f703e-06ac-645a-b110-c5f06b45449a" executionId="9b1f5b1d-ce72-424e-84f2-953b38423730" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="37cbcf8c-7ebb-8157-870e-71f09b2297b5" executionId="4a97887b-fce1-43a9-8a6b-054cb433b12f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c4d079f0-a83b-d4cd-4064-08d7bd611bed" executionId="301fd003-5775-4dc0-8531-613a38554265" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="bd2ce3b8-4ebc-f17a-b302-7a769f760f06" executionId="a03271c2-728b-4689-ae18-18b2a4a1b7cd" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="列表中未列出的结果" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="所有已加载的结果" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="34" executed="34" passed="34" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.4+50e68bbb8b (64-bit .NET 10.0.15)&#xD;
+[xUnit.net 00:00:00.07]   Discovering: Rcs.Core.Tests&#xD;
+[xUnit.net 00:00:00.12]   Discovered:  Rcs.Core.Tests&#xD;
+[xUnit.net 00:00:00.13]   Starting:    Rcs.Core.Tests&#xD;
+[xUnit.net 00:00:00.20]   Finished:    Rcs.Core.Tests&#xD;
+</StdOut>
+    </Output>
+  </ResultSummary>
+</TestRun>

@@ -1,0 +1,289 @@
+{
+  "name": "默认演示地图",
+  "formatVersion": 1,
+  "columns": 30,
+  "rows": 30,
+  "cellMeters": 0.55,
+  "obstacles": [
+    {
+      "column": 6,
+      "row": 5
+    },
+    {
+      "column": 7,
+      "row": 5
+    },
+    {
+      "column": 8,
+      "row": 5
+    },
+    {
+      "column": 9,
+      "row": 5
+    },
+    {
+      "column": 10,
+      "row": 5
+    },
+    {
+      "column": 11,
+      "row": 5
+    },
+    {
+      "column": 12,
+      "row": 5
+    },
+    {
+      "column": 6,
+      "row": 6
+    },
+    {
+      "column": 7,
+      "row": 6
+    },
+    {
+      "column": 8,
+      "row": 6
+    },
+    {
+      "column": 9,
+      "row": 6
+    },
+    {
+      "column": 10,
+      "row": 6
+    },
+    {
+      "column": 11,
+      "row": 6
+    },
+    {
+      "column": 12,
+      "row": 6
+    },
+    {
+      "column": 6,
+      "row": 7
+    },
+    {
+      "column": 6,
+      "row": 8
+    },
+    {
+      "column": 6,
+      "row": 9
+    },
+    {
+      "column": 17,
+      "row": 9
+    },
+    {
+      "column": 18,
+      "row": 9
+    },
+    {
+      "column": 19,
+      "row": 9
+    },
+    {
+      "column": 20,
+      "row": 9
+    },
+    {
+      "column": 21,
+      "row": 9
+    },
+    {
+      "column": 22,
+      "row": 9
+    },
+    {
+      "column": 23,
+      "row": 9
+    },
+    {
+      "column": 6,
+      "row": 10
+    },
+    {
+      "column": 17,
+      "row": 10
+    },
+    {
+      "column": 18,
+      "row": 10
+    },
+    {
+      "column": 19,
+      "row": 10
+    },
+    {
+      "column": 20,
+      "row": 10
+    },
+    {
+      "column": 21,
+      "row": 10
+    },
+    {
+      "column": 22,
+      "row": 10
+    },
+    {
+      "column": 23,
+      "row": 10
+    },
+    {
+      "column": 17,
+      "row": 11
+    },
+    {
+      "column": 17,
+      "row": 12
+    },
+    {
+      "column": 17,
+      "row": 13
+    },
+    {
+      "column": 14,
+      "row": 14
+    },
+    {
+      "column": 15,
+      "row": 14
+    },
+    {
+      "column": 17,
+      "row": 14
+    },
+    {
+      "column": 14,
+      "row": 15
+    },
+    {
+      "column": 15,
+      "row": 15
+    },
+    {
+      "column": 22,
+      "row": 17
+    },
+    {
+      "column": 23,
+      "row": 17
+    },
+    {
+      "column": 6,
+      "row": 18
+    },
+    {
+      "column": 7,
+      "row": 18
+    },
+    {
+      "column": 8,
+      "row": 18
+    },
+    {
+      "column": 9,
+      "row": 18
+    },
+    {
+      "column": 10,
+      "row": 18
+    },
+    {
+      "column": 11,
+      "row": 18
+    },
+    {
+      "column": 12,
+      "row": 18
+    },
+    {
+      "column": 13,
+      "row": 18
+    },
+    {
+      "column": 22,
+      "row": 18
+    },
+    {
+      "column": 23,
+      "row": 18
+    },
+    {
+      "column": 6,
+      "row": 19
+    },
+    {
+      "column": 7,
+      "row": 19
+    },
+    {
+      "column": 8,
+      "row": 19
+    },
+    {
+      "column": 9,
+      "row": 19
+    },
+    {
+      "column": 10,
+      "row": 19
+    },
+    {
+      "column": 11,
+      "row": 19
+    },
+    {
+      "column": 12,
+      "row": 19
+    },
+    {
+      "column": 13,
+      "row": 19
+    },
+    {
+      "column": 22,
+      "row": 19
+    },
+    {
+      "column": 23,
+      "row": 19
+    },
+    {
+      "column": 22,
+      "row": 20
+    },
+    {
+      "column": 23,
+      "row": 20
+    },
+    {
+      "column": 22,
+      "row": 21
+    },
+    {
+      "column": 23,
+      "row": 21
+    },
+    {
+      "column": 22,
+      "row": 22
+    },
+    {
+      "column": 23,
+      "row": 22
+    },
+    {
+      "column": 22,
+      "row": 23
+    },
+    {
+      "column": 23,
+      "row": 23
+    }
+  ]
+}

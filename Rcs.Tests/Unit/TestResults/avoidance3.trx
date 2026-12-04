@@ -1,0 +1,40 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="ea961a3a-d6d2-4f17-8b29-907917f6b62f" name="ZhengYiXi@DESKTOP-LAPHHR1 2026-11-25 15:57:56" runUser="DESKTOP-LAPHHR1\ZhengYiXi" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-11-25T15:57:56.8809416+08:00" queuing="2026-11-25T15:57:56.8809420+08:00" start="2026-11-25T15:57:50.1855741+08:00" finish="2026-11-25T15:59:29.1522412+08:00" />
+  <TestSettings name="default" id="0af1203d-e3b7-4211-9e68-0614819655a2">
+    <Deployment runDeploymentRoot="ZhengYiXi_DESKTOP-LAPHHR1_2026-11-25_15_57_56" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="1ac97717-7e1f-4002-9412-e6575196cbc1" testId="2df8617f-5d42-69af-eba4-40dc8d8b0568" testName="Rcs.Core.Tests.TrafficCoordinationTests.六车狭窄区聚集_必须自行恢复" computerName="DESKTOP-LAPHHR1" duration="00:01:32.2210389" startTime="2026-11-25T15:57:56.8723696+08:00" endTime="2026-11-25T15:59:29.0820079+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="1ac97717-7e1f-4002-9412-e6575196cbc1" />
+    <UnitTestResult executionId="2aeac691-9e17-4c1e-b37c-e6427b7b8fa0" testId="ed239c22-d6f0-cafe-e5f1-56e44f583641" testName="Rcs.Core.Tests.TrafficCoordinationTests.递增避让_受阻记录_脱困清空" computerName="DESKTOP-LAPHHR1" duration="00:00:05.5989867" startTime="2026-11-25T15:57:51.2551228+08:00" endTime="2026-11-25T15:57:56.8607363+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2aeac691-9e17-4c1e-b37c-e6427b7b8fa0" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="Rcs.Core.Tests.TrafficCoordinationTests.六车狭窄区聚集_必须自行恢复" storage="c:\users\zhengyixi\source\repos\rcs\rcs.tests\unit\bin\debug\net10.0\rcs.core.tests.dll" id="2df8617f-5d42-69af-eba4-40dc8d8b0568">
+      <Execution id="1ac97717-7e1f-4002-9412-e6575196cbc1" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\Rcs.Tests\Unit\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.TrafficCoordinationTests" name="六车狭窄区聚集_必须自行恢复" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.TrafficCoordinationTests.递增避让_受阻记录_脱困清空" storage="c:\users\zhengyixi\source\repos\rcs\rcs.tests\unit\bin\debug\net10.0\rcs.core.tests.dll" id="ed239c22-d6f0-cafe-e5f1-56e44f583641">
+      <Execution id="2aeac691-9e17-4c1e-b37c-e6427b7b8fa0" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\Rcs.Tests\Unit\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.TrafficCoordinationTests" name="递增避让_受阻记录_脱困清空" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="2df8617f-5d42-69af-eba4-40dc8d8b0568" executionId="1ac97717-7e1f-4002-9412-e6575196cbc1" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="ed239c22-d6f0-cafe-e5f1-56e44f583641" executionId="2aeac691-9e17-4c1e-b37c-e6427b7b8fa0" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="列表中未列出的结果" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="所有已加载的结果" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="2" executed="2" passed="2" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.4+50e68bbb8b (64-bit .NET 10.0.15)&#xD;
+[xUnit.net 00:00:00.27]   Discovering: Rcs.Core.Tests&#xD;
+[xUnit.net 00:00:00.32]   Discovered:  Rcs.Core.Tests&#xD;
+[xUnit.net 00:00:00.34]   Starting:    Rcs.Core.Tests&#xD;
+[xUnit.net 00:01:38.19]   Finished:    Rcs.Core.Tests&#xD;
+</StdOut>
+    </Output>
+  </ResultSummary>
+</TestRun>

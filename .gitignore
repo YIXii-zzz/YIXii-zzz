@@ -1,0 +1,9 @@
+bin/
+obj/
+.vs/
+*.user
+*.suo
+artifacts/
+
+# 企微联动本地参数（含私密 webhook），不入库
+.github/hooks/WechatNotify.local.psd1

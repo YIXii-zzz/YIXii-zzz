@@ -1,0 +1,141 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="74a6b891-4a00-4f0d-8e9d-7197b2bc59cb" name="ZhengYiXi@DESKTOP-LAPHHR1 2026-11-23 11:35:56" runUser="DESKTOP-LAPHHR1\ZhengYiXi" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-11-23T11:35:57.0085524+08:00" queuing="2026-11-23T11:35:57.0085528+08:00" start="2026-11-23T11:35:52.2323626+08:00" finish="2026-11-23T11:35:57.0510162+08:00" />
+  <TestSettings name="default" id="d312888a-6202-40d9-a1af-51540e70f07c">
+    <Deployment runDeploymentRoot="ZhengYiXi_DESKTOP-LAPHHR1_2026-11-23_11_35_56" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="5a616cfb-06e9-41ca-8243-aa26ea28aa7a" testId="9b08defc-ce74-f3f5-a03a-48c7e2e11898" testName="Rcs.Core.Tests.MotionControlFixTests.连续导航不应有陈旧旋转残余" computerName="DESKTOP-LAPHHR1" duration="00:00:00.0021468" startTime="2026-11-23T11:35:56.9717129+08:00" endTime="2026-11-23T11:35:56.9719089+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="5a616cfb-06e9-41ca-8243-aa26ea28aa7a" />
+    <UnitTestResult executionId="d25fddb8-5abd-4ac2-9e0c-4a41a26d18ea" testId="17857470-dde8-d779-9555-0439afef598d" testName="Rcs.Core.Tests.MotionControlFixTests.低速转向不得瞬间归零" computerName="DESKTOP-LAPHHR1" duration="00:00:00.0017409" startTime="2026-11-23T11:35:56.9710104+08:00" endTime="2026-11-23T11:35:56.9712160+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d25fddb8-5abd-4ac2-9e0c-4a41a26d18ea" />
+    <UnitTestResult executionId="775ca578-09d0-4860-b00a-1551d002c1c2" testId="e9a60cb3-ff02-fc21-7e7a-39f571c787fe" testName="Rcs.Core.Tests.MotionControlFixTests.移动中改道转向应先制动后旋转" computerName="DESKTOP-LAPHHR1" duration="00:00:00.0046698" startTime="2026-11-23T11:35:56.9262498+08:00" endTime="2026-11-23T11:35:56.9297919+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="775ca578-09d0-4860-b00a-1551d002c1c2" />
+    <UnitTestResult executionId="1ef0c5b5-0d7f-4cd1-903b-b88e2e3c581b" testId="621cc073-9e52-f724-84a2-b777b3cf4366" testName="Rcs.Core.Tests.MotionControlFixTests.旋转中复位后朝向不应被旧目标覆盖" computerName="DESKTOP-LAPHHR1" duration="00:00:00.0057680" startTime="2026-11-23T11:35:56.9916562+08:00" endTime="2026-11-23T11:35:56.9919163+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="1ef0c5b5-0d7f-4cd1-903b-b88e2e3c581b" />
+    <UnitTestResult executionId="4bc7c6bf-7662-4e4e-a066-06ecc61da772" testId="256bf45c-7a73-fcdf-b30a-28f8ecaded77" testName="Rcs.Core.Tests.MotionControlFixTests.复位应清除循环模式与寻路结果" computerName="DESKTOP-LAPHHR1" duration="00:00:00.0028462" startTime="2026-11-23T11:35:56.9908326+08:00" endTime="2026-11-23T11:35:56.9909555+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="4bc7c6bf-7662-4e4e-a066-06ecc61da772" />
+    <UnitTestResult executionId="98b0390d-35ae-4a80-bf78-0ff8ff2f8f29" testId="01f5e1c7-bd50-dc83-fb10-655d02f0416c" testName="Rcs.Core.Tests.MotionControlFixTests.反向导航应只转一次180度" computerName="DESKTOP-LAPHHR1" duration="00:00:00.0008987" startTime="2026-11-23T11:35:56.9300881+08:00" endTime="2026-11-23T11:35:56.9307623+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="98b0390d-35ae-4a80-bf78-0ff8ff2f8f29" />
+    <UnitTestResult executionId="8cc38740-99e4-40b9-9704-e07219de0f21" testId="ac148bfe-0599-d7bb-d803-da77c5ea4c84" testName="Rcs.Core.Tests.MotionControlFixTests.高速转向遇障碍不得越过停止线" computerName="DESKTOP-LAPHHR1" duration="00:00:00.0517089" startTime="2026-11-23T11:35:56.8853847+08:00" endTime="2026-11-23T11:35:56.9000950+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="8cc38740-99e4-40b9-9704-e07219de0f21" />
+    <UnitTestResult executionId="0dcaa57b-ffb7-4d72-87d5-de30edb2cfe0" testId="03166558-871c-2973-3f99-7b517362bae0" testName="Rcs.Core.Tests.MotionControlFixTests.复位后应能重新驾驶" computerName="DESKTOP-LAPHHR1" duration="00:00:00.0015376" startTime="2026-11-23T11:35:56.9912408+08:00" endTime="2026-11-23T11:35:56.9913650+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="0dcaa57b-ffb7-4d72-87d5-de30edb2cfe0" />
+    <UnitTestResult executionId="f05047e7-bed3-4421-ab45-bb6758a60e7a" testId="9dccb1c3-ce15-8cd4-6247-d9d01a887545" testName="Rcs.Core.Tests.MotionControlFixTests.同向导航应零旋转直达(heading: North, goalCol: 5, goalRow: 0)" computerName="DESKTOP-LAPHHR1" duration="00:00:00.0227653" startTime="2026-11-23T11:35:56.9181872+08:00" endTime="2026-11-23T11:35:56.9234329+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f05047e7-bed3-4421-ab45-bb6758a60e7a" />
+    <UnitTestResult executionId="da49dae5-be87-44eb-a8b3-5797d8ce6ae6" testId="cf35d80d-c8bb-ee21-920c-0da05c4c80d8" testName="Rcs.Core.Tests.MotionControlFixTests.格心偏东时导航不应倒退或多余旋转" computerName="DESKTOP-LAPHHR1" duration="00:00:00.0017434" startTime="2026-11-23T11:35:56.9927671+08:00" endTime="2026-11-23T11:35:56.9930103+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="da49dae5-be87-44eb-a8b3-5797d8ce6ae6" />
+    <UnitTestResult executionId="d81856d9-aaca-40f6-a34a-ccbf9abb1086" testId="c9e236a5-6ce8-cb5d-67e8-419f1e228b75" testName="Rcs.Core.Tests.MotionControlFixTests.高速转向必须先制动到停稳再旋转" computerName="DESKTOP-LAPHHR1" duration="00:00:00.0092702" startTime="2026-11-23T11:35:56.9898987+08:00" endTime="2026-11-23T11:35:56.9900571+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d81856d9-aaca-40f6-a34a-ccbf9abb1086" />
+    <UnitTestResult executionId="a3c7df6b-eb81-4a6a-8713-2284ac4612eb" testId="24655890-73ec-d9f8-16a0-32d573148222" testName="Rcs.Core.Tests.MotionControlFixTests.同向导航应零旋转直达(heading: East, goalCol: 12, goalRow: 5)" computerName="DESKTOP-LAPHHR1" duration="00:00:00.0006968" startTime="2026-11-23T11:35:56.9252761+08:00" endTime="2026-11-23T11:35:56.9254604+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="a3c7df6b-eb81-4a6a-8713-2284ac4612eb" />
+    <UnitTestResult executionId="9db6702f-418e-458d-af3c-ba6d113c68e3" testId="05850d8d-108f-b682-e849-a58cd5cbb208" testName="Rcs.Core.Tests.MotionControlFixTests.自动巡航中复位后应保持静止" computerName="DESKTOP-LAPHHR1" duration="00:00:00.0095811" startTime="2026-11-23T11:35:56.9310320+08:00" endTime="2026-11-23T11:35:56.9428943+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9db6702f-418e-458d-af3c-ba6d113c68e3" />
+    <UnitTestResult executionId="52ee18d3-a07c-4846-803f-34d2caaf4793" testId="aaf34078-9f34-6bdb-c1c7-26b7ca657439" testName="Rcs.Core.Tests.MotionControlFixTests.手动移动中复位后应保持静止" computerName="DESKTOP-LAPHHR1" duration="00:00:00.0032903" startTime="2026-11-23T11:35:56.9432426+08:00" endTime="2026-11-23T11:35:56.9577978+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="52ee18d3-a07c-4846-803f-34d2caaf4793">
+      <Output>
+        <ErrorInfo>
+          <Message>Assert.Equal() Failure: Values are not within 9 decimal places&#xD;
+Expected: 0.27500000600000002 (rounded from 0.27500000596046448)&#xD;
+Actual:   0.27510000600000001 (rounded from 0.27510000596046447)</Message>
+          <StackTrace>   at Rcs.Core.Tests.MotionControlFixTests.手动移动中复位后应保持静止() in C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\MotionControlFixTests.cs:line 213&#xD;
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)&#xD;
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="2edc3526-bbb7-4577-b79b-cc592fe355ea" testId="c8ead626-8fd3-9729-1e24-8d2d806fc429" testName="Rcs.Core.Tests.MotionControlFixTests.高速转向完成后应能继续前进" computerName="DESKTOP-LAPHHR1" duration="00:00:00.0058887" startTime="2026-11-23T11:35:56.9904173+08:00" endTime="2026-11-23T11:35:56.9905426+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2edc3526-bbb7-4577-b79b-cc592fe355ea" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="Rcs.Core.Tests.MotionControlFixTests.反向导航应只转一次180度" storage="c:\users\zhengyixi\source\repos\rcs\tests\rcs.core.tests\bin\debug\net10.0\rcs.core.tests.dll" id="01f5e1c7-bd50-dc83-fb10-655d02f0416c">
+      <Execution id="98b0390d-35ae-4a80-bf78-0ff8ff2f8f29" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.MotionControlFixTests" name="反向导航应只转一次180度" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.MotionControlFixTests.旋转中复位后朝向不应被旧目标覆盖" storage="c:\users\zhengyixi\source\repos\rcs\tests\rcs.core.tests\bin\debug\net10.0\rcs.core.tests.dll" id="621cc073-9e52-f724-84a2-b777b3cf4366">
+      <Execution id="1ef0c5b5-0d7f-4cd1-903b-b88e2e3c581b" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.MotionControlFixTests" name="旋转中复位后朝向不应被旧目标覆盖" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.MotionControlFixTests.高速转向遇障碍不得越过停止线" storage="c:\users\zhengyixi\source\repos\rcs\tests\rcs.core.tests\bin\debug\net10.0\rcs.core.tests.dll" id="ac148bfe-0599-d7bb-d803-da77c5ea4c84">
+      <Execution id="8cc38740-99e4-40b9-9704-e07219de0f21" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.MotionControlFixTests" name="高速转向遇障碍不得越过停止线" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.MotionControlFixTests.同向导航应零旋转直达(heading: East, goalCol: 12, goalRow: 5)" storage="c:\users\zhengyixi\source\repos\rcs\tests\rcs.core.tests\bin\debug\net10.0\rcs.core.tests.dll" id="24655890-73ec-d9f8-16a0-32d573148222">
+      <Execution id="a3c7df6b-eb81-4a6a-8713-2284ac4612eb" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.MotionControlFixTests" name="同向导航应零旋转直达" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.MotionControlFixTests.高速转向必须先制动到停稳再旋转" storage="c:\users\zhengyixi\source\repos\rcs\tests\rcs.core.tests\bin\debug\net10.0\rcs.core.tests.dll" id="c9e236a5-6ce8-cb5d-67e8-419f1e228b75">
+      <Execution id="d81856d9-aaca-40f6-a34a-ccbf9abb1086" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.MotionControlFixTests" name="高速转向必须先制动到停稳再旋转" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.MotionControlFixTests.自动巡航中复位后应保持静止" storage="c:\users\zhengyixi\source\repos\rcs\tests\rcs.core.tests\bin\debug\net10.0\rcs.core.tests.dll" id="05850d8d-108f-b682-e849-a58cd5cbb208">
+      <Execution id="9db6702f-418e-458d-af3c-ba6d113c68e3" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.MotionControlFixTests" name="自动巡航中复位后应保持静止" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.MotionControlFixTests.移动中改道转向应先制动后旋转" storage="c:\users\zhengyixi\source\repos\rcs\tests\rcs.core.tests\bin\debug\net10.0\rcs.core.tests.dll" id="e9a60cb3-ff02-fc21-7e7a-39f571c787fe">
+      <Execution id="775ca578-09d0-4860-b00a-1551d002c1c2" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.MotionControlFixTests" name="移动中改道转向应先制动后旋转" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.MotionControlFixTests.格心偏东时导航不应倒退或多余旋转" storage="c:\users\zhengyixi\source\repos\rcs\tests\rcs.core.tests\bin\debug\net10.0\rcs.core.tests.dll" id="cf35d80d-c8bb-ee21-920c-0da05c4c80d8">
+      <Execution id="da49dae5-be87-44eb-a8b3-5797d8ce6ae6" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.MotionControlFixTests" name="格心偏东时导航不应倒退或多余旋转" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.MotionControlFixTests.低速转向不得瞬间归零" storage="c:\users\zhengyixi\source\repos\rcs\tests\rcs.core.tests\bin\debug\net10.0\rcs.core.tests.dll" id="17857470-dde8-d779-9555-0439afef598d">
+      <Execution id="d25fddb8-5abd-4ac2-9e0c-4a41a26d18ea" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.MotionControlFixTests" name="低速转向不得瞬间归零" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.MotionControlFixTests.复位应清除循环模式与寻路结果" storage="c:\users\zhengyixi\source\repos\rcs\tests\rcs.core.tests\bin\debug\net10.0\rcs.core.tests.dll" id="256bf45c-7a73-fcdf-b30a-28f8ecaded77">
+      <Execution id="4bc7c6bf-7662-4e4e-a066-06ecc61da772" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.MotionControlFixTests" name="复位应清除循环模式与寻路结果" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.MotionControlFixTests.高速转向完成后应能继续前进" storage="c:\users\zhengyixi\source\repos\rcs\tests\rcs.core.tests\bin\debug\net10.0\rcs.core.tests.dll" id="c8ead626-8fd3-9729-1e24-8d2d806fc429">
+      <Execution id="2edc3526-bbb7-4577-b79b-cc592fe355ea" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.MotionControlFixTests" name="高速转向完成后应能继续前进" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.MotionControlFixTests.手动移动中复位后应保持静止" storage="c:\users\zhengyixi\source\repos\rcs\tests\rcs.core.tests\bin\debug\net10.0\rcs.core.tests.dll" id="aaf34078-9f34-6bdb-c1c7-26b7ca657439">
+      <Execution id="52ee18d3-a07c-4846-803f-34d2caaf4793" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.MotionControlFixTests" name="手动移动中复位后应保持静止" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.MotionControlFixTests.连续导航不应有陈旧旋转残余" storage="c:\users\zhengyixi\source\repos\rcs\tests\rcs.core.tests\bin\debug\net10.0\rcs.core.tests.dll" id="9b08defc-ce74-f3f5-a03a-48c7e2e11898">
+      <Execution id="5a616cfb-06e9-41ca-8243-aa26ea28aa7a" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.MotionControlFixTests" name="连续导航不应有陈旧旋转残余" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.MotionControlFixTests.同向导航应零旋转直达(heading: North, goalCol: 5, goalRow: 0)" storage="c:\users\zhengyixi\source\repos\rcs\tests\rcs.core.tests\bin\debug\net10.0\rcs.core.tests.dll" id="9dccb1c3-ce15-8cd4-6247-d9d01a887545">
+      <Execution id="f05047e7-bed3-4421-ab45-bb6758a60e7a" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.MotionControlFixTests" name="同向导航应零旋转直达" />
+    </UnitTest>
+    <UnitTest name="Rcs.Core.Tests.MotionControlFixTests.复位后应能重新驾驶" storage="c:\users\zhengyixi\source\repos\rcs\tests\rcs.core.tests\bin\debug\net10.0\rcs.core.tests.dll" id="03166558-871c-2973-3f99-7b517362bae0">
+      <Execution id="0dcaa57b-ffb7-4d72-87d5-de30edb2cfe0" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.MotionControlFixTests" name="复位后应能重新驾驶" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="9b08defc-ce74-f3f5-a03a-48c7e2e11898" executionId="5a616cfb-06e9-41ca-8243-aa26ea28aa7a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="17857470-dde8-d779-9555-0439afef598d" executionId="d25fddb8-5abd-4ac2-9e0c-4a41a26d18ea" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e9a60cb3-ff02-fc21-7e7a-39f571c787fe" executionId="775ca578-09d0-4860-b00a-1551d002c1c2" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="621cc073-9e52-f724-84a2-b777b3cf4366" executionId="1ef0c5b5-0d7f-4cd1-903b-b88e2e3c581b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="256bf45c-7a73-fcdf-b30a-28f8ecaded77" executionId="4bc7c6bf-7662-4e4e-a066-06ecc61da772" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="01f5e1c7-bd50-dc83-fb10-655d02f0416c" executionId="98b0390d-35ae-4a80-bf78-0ff8ff2f8f29" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="ac148bfe-0599-d7bb-d803-da77c5ea4c84" executionId="8cc38740-99e4-40b9-9704-e07219de0f21" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="03166558-871c-2973-3f99-7b517362bae0" executionId="0dcaa57b-ffb7-4d72-87d5-de30edb2cfe0" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9dccb1c3-ce15-8cd4-6247-d9d01a887545" executionId="f05047e7-bed3-4421-ab45-bb6758a60e7a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="cf35d80d-c8bb-ee21-920c-0da05c4c80d8" executionId="da49dae5-be87-44eb-a8b3-5797d8ce6ae6" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c9e236a5-6ce8-cb5d-67e8-419f1e228b75" executionId="d81856d9-aaca-40f6-a34a-ccbf9abb1086" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="24655890-73ec-d9f8-16a0-32d573148222" executionId="a3c7df6b-eb81-4a6a-8713-2284ac4612eb" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="05850d8d-108f-b682-e849-a58cd5cbb208" executionId="9db6702f-418e-458d-af3c-ba6d113c68e3" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="aaf34078-9f34-6bdb-c1c7-26b7ca657439" executionId="52ee18d3-a07c-4846-803f-34d2caaf4793" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c8ead626-8fd3-9729-1e24-8d2d806fc429" executionId="2edc3526-bbb7-4577-b79b-cc592fe355ea" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="列表中未列出的结果" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="所有已加载的结果" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Failed">
+    <Counters total="15" executed="15" passed="14" failed="1" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.4+50e68bbb8b (64-bit .NET 10.0.15)&#xD;
+[xUnit.net 00:00:03.55]   Discovering: Rcs.Core.Tests&#xD;
+[xUnit.net 00:00:03.74]   Discovered:  Rcs.Core.Tests&#xD;
+[xUnit.net 00:00:03.82]   Starting:    Rcs.Core.Tests&#xD;
+[xUnit.net 00:00:04.00]       Assert.Equal() Failure: Values are not within 9 decimal places&#xD;
+[xUnit.net 00:00:04.00]       Expected: 0.27500000600000002 (rounded from 0.27500000596046448)&#xD;
+[xUnit.net 00:00:04.00]       Actual:   0.27510000600000001 (rounded from 0.27510000596046447)&#xD;
+[xUnit.net 00:00:04.00]       Stack Trace:&#xD;
+[xUnit.net 00:00:04.00]         C:\Users\ZhengYiXi\source\repos\RCS\tests\Rcs.Core.Tests\MotionControlFixTests.cs(213,0): at Rcs.Core.Tests.MotionControlFixTests.手动移动中复位后应保持静止()&#xD;
+[xUnit.net 00:00:04.00]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)&#xD;
+[xUnit.net 00:00:04.00]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)&#xD;
+[xUnit.net 00:00:04.03]   Finished:    Rcs.Core.Tests&#xD;
+</StdOut>
+    </Output>
+    <RunInfos>
+      <RunInfo computerName="DESKTOP-LAPHHR1" outcome="Error" timestamp="2026-11-23T11:35:56.9649635+08:00">
+        <Text>[xUnit.net 00:00:04.00]     Rcs.Core.Tests.MotionControlFixTests.手动移动中复位后应保持静止 [FAIL]</Text>
+      </RunInfo>
+    </RunInfos>
+  </ResultSummary>
+</TestRun>

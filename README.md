@@ -1,0 +1,155 @@
+# RCS · 快递分拣机器人控制系统（栅格仿真）
+
+基于真实业务需求的机器人控制仿真：30×30 栅格仓库（每格 0.55 m），机器人有真实车体
+（486×380 mm）、加速/匀速/制动三段运动、停车才能转弯、占地碰撞检测与安全制动。
+键盘手动驾驶与自动寻路走**同一条**运动安全链路。
+
+> 接手本项目：先读本文件的「架构总览」与「线程模型」，再按「阅读顺序」进入代码。
+> 每个模块的入口文件顶部都有「模块概述」注释块，说明该模块的职责与文件分工。
+
+---
+
+## 1. 解决方案结构
+
+对齐《RCS机器人控制仿真系统架构设计方案（修订版V3）》的三工程结构：
+
+```
+RCS.slnx
+├─ src/Rcs.Core            核心库（net10.0，无 UI 依赖，可无窗口测试）
+├─ Rcs.UI                  WinForms 应用（net10.0-windows，SkiaSharp 渲染）
+└─ Rcs.Tests/
+   ├─ Unit                 xUnit 单元测试（233 条，运动学/寻路/安全/回归）
+   ├─ Checks               命令行断言：驾驶手感/寻路/目的地/引擎线程隔离
+   ├─ RenderChecks         命令行断言：离屏渲染像素级校验 + 截图导出
+   ├─ Bench                寻路基准：扩展数/耗时/最优性对照
+   ├─ Checks.Shared        三个检查项目共用的断言库（Check）
+   └─ UiProbe              进程内 UI 行为探针（反射驱动真实窗体，验证运行条/视图）
+```
+
+> 测试工程的 csproj 文件名保留旧名（如 `Rcs.Core.Tests.csproj`），以兼容离线 NuGet 还原。
+
+构建与验证（仓库根目录；本机 NuGet 离线，统一 `--no-restore`，还原走本地缓存源）：
+
+```
+dotnet restore RCS.slnx --source "$env:USERPROFILE\.nuget\packages"   # 离线还原
+dotnet build RCS.slnx --no-restore                                    # 全量构建
+dotnet test Rcs.Tests/Unit --no-build                                 # 单元测试
+dotnet run --project Rcs.Tests/Checks --no-build                      # 核心断言
+dotnet run --project Rcs.Tests/RenderChecks --no-build                # 渲染断言
+dotnet run --project Rcs.Tests/Bench --no-build                       # 寻路基准
+dotnet run --project Rcs.UI --no-build                                # 启动应用
+```
+
+---
+
+## 2. 架构总览
+
+依赖方向**单向向下**，无循环：
+
+```
+        ┌────────────────────────────────────────────┐
+        │  Rcs.UI（WinForms 壳）                       │
+        │  MainForm = 组合根                           │
+        │  Controls/（控件） Rendering/（Skia） Input/   │
+        └───────────────┬────────────────────────────┘
+                        │ 只读快照 + IRobot 契约
+        ┌───────────────▼────────────────────────────┐
+        │  Rcs.Core                                   │
+        │  Simulation（统一仿真线程：SimulationEngine） │
+        │  Robots（执行中枢：IRobot/Robot/Fleet/快照）   │
+        │    ├─ Navigation（决策：目的地/净空判定）      │
+        │    ├─ Motion（安全：请求→裁决→碰撞检测）       │
+        │    ├─ Pathfinding（几何版 + 时间版寻路）       │
+        │    ├─ Input（驾驶意图状态机）                 │
+        │    └─ Grid（栅格/坐标/障碍地图）→ Geometry     │
+        └────────────────────────────────────────────┘
+```
+
+### Core 模块一览（入口文件顶部有模块概述）
+
+| 模块 | 入口文件 | 职责 | 关键类型 |
+|---|---|---|---|
+| Geometry | `Geometry/Geometry2D.cs` | 点/线段/矩形距离，最底层纯几何 | `RectF`, `Geometry2D` |
+| Grid | `Grid/GridPrimitives.cs` | 栅格定义、朝向、格↔米↔像素换算、障碍地图 | `GridPoint`, `GridDefinition`, `GridDirection`, `GridCellGeometry`, `GridViewport`, `GridObstacleMap`, `DriveTrain` |
+| Input | `Input/DriveInput.cs` | 按键去重 + 按住时长（仿真秒） | `DriveCommand`, `DriveInputState` |
+| Pathfinding | `Pathfinding/IPathfinder.cs` | 两套寻路体系 | `IPathfinder`, `IOrientedPathfinder`, `TravelCostModel` |
+| Motion | `Motion/MotionRequest.cs` | 运动请求→安全裁决→占地碰撞 | `MotionRequest`, `SafetyController`, `FootprintCollisionDetector` |
+| Navigation | `Navigation/DestinationRequest.cs` | 目的地合法性 + 通行能力判定 | `DestinationPlanner`, `ClearancePolicy` |
+| Robots | `Robots/IRobot.cs` | 统一契约 + 状态机 + 编队 + 运动学 | `IRobot`, `Robot`, `RobotFleet`, `RobotSnapshot`, `RobotPhysicalSpec` |
+| Simulation | `Simulation/SimulationEngine.cs` | 统一仿真线程：启停/暂停/单步/多车注册 | `SimulationEngine` |
+
+### 应用层一览
+
+| 目录 | 职责 | 关键文件 |
+|---|---|---|
+| `Rcs.UI/` | 组合根：装配控件、转发事件、读快照刷新遥测 | `Forms/MainForm.cs`, `Program.cs` |
+| `Rcs.UI/Controls/` | 壳层控件（模块概述在 `GridViewControl.cs`） | `GridViewControl`, `HmiWidgets`, `PathfinderChoice` |
+| `Rcs.UI/Rendering/` | SkiaSharp 渲染引擎（模块概述在 `SceneRenderer.cs`） | `ILayer`, `SceneRenderer`, `SceneContext`, `RobotRenderer` |
+| `Rcs.UI/Input/` | 键位映射（方向键/WASD → DriveCommand） | `DriveKeyMap.cs` |
+
+---
+
+## 3. 线程模型（本项目最关键的设计）
+
+- **统一仿真线程**（`SimulationEngine.Start` 启动，V3 §3.4）：固定 10 ms 步长，按同一 dt
+  逐台推进已注册机器人的 `Advance(dt)`，消费指令队列。位移由墙钟时间的固定步长累积器决定，
+  UI 卡顿不影响运动准确性。启停/暂停/单步都由引擎持有，机器人本体不再自持线程。
+- **暂停握手**：引擎在循环顶部与每步之间双重确认暂停标志（`_gate` 锁 + 超时自旋），
+  保证「单步」与「暂停」并发时不会多推一步。停止时先 join 线程再对每台车 `SettleStopped()` 归零速度。
+- **UI 线程**：只投递意图（`Press`/`Release`/`NavigateTo`）+ 读不可变 `RobotSnapshot`。
+  快照整体替换、整体读取，天然无撕裂，**UI 代码里没有一处 `Invoke`/`lock`**。
+- **渲染定时器**（约 60 FPS）：只负责把最新快照画出来，不参与积分。
+
+---
+
+## 4. 统一接口与多机器人扩展
+
+### IRobot —— 机器人统一契约（`src/Rcs.Core/Robots/IRobot.cs`）
+
+按四组能力划分（运行控制已上移到引擎），上层（UI/编队/将来的调度器）只依赖它：
+
+1. **身份与状态**：`Id` / `Snapshot` / `Mode` / `Phase` / `Heading` / `CurrentCell` /
+   `IsMoving` / `IsRotating` / `AngularSpeed` / `Arrived` / `LastSafetyDecision` / `LastSearch`
+2. **运动参数**：`MaxSpeed` / `Acceleration` / `PhysicalSpec` / `LoopRoute`
+3. **手动驾驶**：`Press` / `Release` / `ResetInput` / `IsKeyHeld` / `HeldSeconds`
+4. **导航与任务**：`Pathfinder` / `SetObstacleMap` / `NavigateTo` / `NavigateAlong` / `SetRoute` / `ResetTo`
+
+运动执行只暴露 `Advance(dt)` / `SettleStopped()` 与只读 `IsPaused`；
+`Start` / `Stop` / `Pause` / `Resume` / 单步等运行控制归 `SimulationEngine`。
+
+### 已就位的扩展点
+
+- `SimulationEngine`：统一仿真时钟，`Register`/`Unregister` 按 Id 排序管理多车，
+  `Start`/`Pause`/`Resume`/`Stop`/`StepSeconds` 整体控制；为多机器人同步步调预留。
+- `RobotFleet`：退化为纯状态收集器（注册表 + 快照聚合），`AddRobot` 会把车注册进引擎；
+  不再自持线程，生命周期由引擎统一管理。
+- `MainForm._robot` 已声明为 `IRobot`，`_engine` 持有 `SimulationEngine`：
+  扩成多机时循环渲染快照即可，交互代码不重写。
+- `SceneContext.Robots` 本就是快照**列表**，`RobotRenderer` 已按列表逐台绘制并支持高亮指定 Id——
+  渲染层天然支持多机，无需改动。
+- 寻路契约 `IPathfinder` / `IOrientedPathfinder` 与算法实现解耦，新增算法只需实现接口。
+
+> 当前界面只有一台机器人（课题要求）。多机器人**调度业务**尚未实现，以上只是架构准备。
+> V3 新增的 Traffic/Tasks/Statistics/Persistence/Identification 模块属新功能，本次未创建。
+
+---
+
+## 5. 阅读顺序建议
+
+1. `Grid/GridPrimitives.cs` + `GridCellGeometry.cs` —— 先懂坐标约定（格心基准、Floor 取整）。
+2. `Robots/IRobot.cs` —— 统一契约，建立「机器人能做什么」的全景。
+3. `Simulation/SimulationEngine.cs` —— 统一仿真线程如何按 dt 推进多车、启停与单步握手。
+4. `Robots/Robot.cs` —— 类注释有「阅读导航」；它刻意不拆（共享一把锁与一组字段），按导航顺序看。
+5. `Motion/MotionRequest.cs` → `SafetyController.cs` —— 理解「请求≠放行」的安全链路。
+6. `Pathfinding/IPathfinder.cs` → `TravelCostModel.cs` —— 几何版与时间版寻路的差异。
+7. `Rcs.UI/Forms/MainForm.cs` —— 组合根如何把上述模块装配成可交互界面。
+
+---
+
+## 6. 约定
+
+- 注释与文档用中文；命名用英文 PascalCase。
+- 「米→格」换算只允许 `GridCellGeometry.CellAt` 一处实现；车体尺寸真源只有 `RobotPhysicalSpec`。
+- 默认参数集中在 `Robot.DefaultMaxSpeed` / `DefaultAcceleration`（当前 1.5 / 1.5），改动须同步
+  `SpeedTests` / `RobotChecks` 的硬编码断言（这是有意的设计决定，不是重构副作用）。
+- `artifacts/` 为运行/诊断产物，已加入 `.gitignore`，不入库。

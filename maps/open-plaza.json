@@ -1,0 +1,8 @@
+{
+  "name": "空旷调度测试广场",
+  "formatVersion": 1,
+  "columns": 12,
+  "rows": 12,
+  "cellMeters": 0.55,
+  "obstacles": []
+}

@@ -1,0 +1,249 @@
+{
+  "name": "小型标准货架仓",
+  "formatVersion": 1,
+  "columns": 16,
+  "rows": 16,
+  "cellMeters": 0.6,
+  "obstacles": [
+    {
+      "column": 3,
+      "row": 3
+    },
+    {
+      "column": 4,
+      "row": 3
+    },
+    {
+      "column": 5,
+      "row": 3
+    },
+    {
+      "column": 10,
+      "row": 3
+    },
+    {
+      "column": 11,
+      "row": 3
+    },
+    {
+      "column": 12,
+      "row": 3
+    },
+    {
+      "column": 3,
+      "row": 4
+    },
+    {
+      "column": 4,
+      "row": 4
+    },
+    {
+      "column": 5,
+      "row": 4
+    },
+    {
+      "column": 10,
+      "row": 4
+    },
+    {
+      "column": 11,
+      "row": 4
+    },
+    {
+      "column": 12,
+      "row": 4
+    },
+    {
+      "column": 3,
+      "row": 5
+    },
+    {
+      "column": 4,
+      "row": 5
+    },
+    {
+      "column": 5,
+      "row": 5
+    },
+    {
+      "column": 10,
+      "row": 5
+    },
+    {
+      "column": 11,
+      "row": 5
+    },
+    {
+      "column": 12,
+      "row": 5
+    },
+    {
+      "column": 3,
+      "row": 6
+    },
+    {
+      "column": 4,
+      "row": 6
+    },
+    {
+      "column": 5,
+      "row": 6
+    },
+    {
+      "column": 10,
+      "row": 6
+    },
+    {
+      "column": 11,
+      "row": 6
+    },
+    {
+      "column": 12,
+      "row": 6
+    },
+    {
+      "column": 3,
+      "row": 7
+    },
+    {
+      "column": 4,
+      "row": 7
+    },
+    {
+      "column": 5,
+      "row": 7
+    },
+    {
+      "column": 10,
+      "row": 7
+    },
+    {
+      "column": 11,
+      "row": 7
+    },
+    {
+      "column": 12,
+      "row": 7
+    },
+    {
+      "column": 3,
+      "row": 8
+    },
+    {
+      "column": 4,
+      "row": 8
+    },
+    {
+      "column": 5,
+      "row": 8
+    },
+    {
+      "column": 10,
+      "row": 8
+    },
+    {
+      "column": 11,
+      "row": 8
+    },
+    {
+      "column": 12,
+      "row": 8
+    },
+    {
+      "column": 3,
+      "row": 9
+    },
+    {
+      "column": 4,
+      "row": 9
+    },
+    {
+      "column": 5,
+      "row": 9
+    },
+    {
+      "column": 10,
+      "row": 9
+    },
+    {
+      "column": 11,
+      "row": 9
+    },
+    {
+      "column": 12,
+      "row": 9
+    },
+    {
+      "column": 3,
+      "row": 10
+    },
+    {
+      "column": 4,
+      "row": 10
+    },
+    {
+      "column": 5,
+      "row": 10
+    },
+    {
+      "column": 10,
+      "row": 10
+    },
+    {
+      "column": 11,
+      "row": 10
+    },
+    {
+      "column": 12,
+      "row": 10
+    },
+    {
+      "column": 3,
+      "row": 11
+    },
+    {
+      "column": 4,
+      "row": 11
+    },
+    {
+      "column": 5,
+      "row": 11
+    },
+    {
+      "column": 10,
+      "row": 11
+    },
+    {
+      "column": 11,
+      "row": 11
+    },
+    {
+      "column": 12,
+      "row": 11
+    },
+    {
+      "column": 3,
+      "row": 12
+    },
+    {
+      "column": 4,
+      "row": 12
+    },
+    {
+      "column": 5,
+      "row": 12
+    },
+    {
+      "column": 10,
+      "row": 12
+    },
+    {
+      "column": 11,
+      "row": 12
+    },
+    {
+      "column": 12,
+      "row": 12
+    }
+  ]
+}

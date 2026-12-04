@@ -1,0 +1,53 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="8c6d9395-177b-4395-af53-38c181f9013e" name="ZhengYiXi@DESKTOP-LAPHHR1 2026-11-25 15:53:17" runUser="DESKTOP-LAPHHR1\ZhengYiXi" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-11-25T15:53:17.2894306+08:00" queuing="2026-11-25T15:53:17.2894309+08:00" start="2026-11-25T15:53:10.7006772+08:00" finish="2026-11-25T15:53:17.2963070+08:00" />
+  <TestSettings name="default" id="ca9db0ad-d16f-484a-be06-2cdcc321ae9a">
+    <Deployment runDeploymentRoot="ZhengYiXi_DESKTOP-LAPHHR1_2026-11-25_15_53_17" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="2c697f25-be23-48f9-aa19-ad5d29e9107e" testId="ed239c22-d6f0-cafe-e5f1-56e44f583641" testName="Rcs.Core.Tests.TrafficCoordinationTests.递增避让_受阻记录_脱困清空" computerName="DESKTOP-LAPHHR1" duration="00:00:05.4836771" startTime="2026-11-25T15:53:11.6952406+08:00" endTime="2026-11-25T15:53:17.1942107+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2c697f25-be23-48f9-aa19-ad5d29e9107e">
+      <Output>
+        <ErrorInfo>
+          <Message>前置：相向通道持续受阻应记录过避让格</Message>
+          <StackTrace>   at Rcs.Core.Tests.TrafficCoordinationTests.递增避让_受阻记录_脱困清空() in C:\Users\ZhengYiXi\source\repos\RCS\Rcs.Tests\Unit\TrafficCoordinationTests.cs:line 525&#xD;
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)&#xD;
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="Rcs.Core.Tests.TrafficCoordinationTests.递增避让_受阻记录_脱困清空" storage="c:\users\zhengyixi\source\repos\rcs\rcs.tests\unit\bin\debug\net10.0\rcs.core.tests.dll" id="ed239c22-d6f0-cafe-e5f1-56e44f583641">
+      <Execution id="2c697f25-be23-48f9-aa19-ad5d29e9107e" />
+      <TestMethod codeBase="C:\Users\ZhengYiXi\source\repos\RCS\Rcs.Tests\Unit\bin\Debug\net10.0\Rcs.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Rcs.Core.Tests.TrafficCoordinationTests" name="递增避让_受阻记录_脱困清空" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="ed239c22-d6f0-cafe-e5f1-56e44f583641" executionId="2c697f25-be23-48f9-aa19-ad5d29e9107e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="列表中未列出的结果" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="所有已加载的结果" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Failed">
+    <Counters total="1" executed="1" passed="0" failed="1" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.4+50e68bbb8b (64-bit .NET 10.0.15)&#xD;
+[xUnit.net 00:00:00.25]   Discovering: Rcs.Core.Tests&#xD;
+[xUnit.net 00:00:00.30]   Discovered:  Rcs.Core.Tests&#xD;
+[xUnit.net 00:00:00.32]   Starting:    Rcs.Core.Tests&#xD;
+[xUnit.net 00:00:05.83]       前置：相向通道持续受阻应记录过避让格&#xD;
+[xUnit.net 00:00:05.83]       Stack Trace:&#xD;
+[xUnit.net 00:00:05.84]         C:\Users\ZhengYiXi\source\repos\RCS\Rcs.Tests\Unit\TrafficCoordinationTests.cs(525,0): at Rcs.Core.Tests.TrafficCoordinationTests.递增避让_受阻记录_脱困清空()&#xD;
+[xUnit.net 00:00:05.84]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)&#xD;
+[xUnit.net 00:00:05.84]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)&#xD;
+[xUnit.net 00:00:05.85]   Finished:    Rcs.Core.Tests&#xD;
+</StdOut>
+    </Output>
+    <RunInfos>
+      <RunInfo computerName="DESKTOP-LAPHHR1" outcome="Error" timestamp="2026-11-25T15:53:17.1981074+08:00">
+        <Text>[xUnit.net 00:00:05.83]     Rcs.Core.Tests.TrafficCoordinationTests.递增避让_受阻记录_脱困清空 [FAIL]</Text>
+      </RunInfo>
+    </RunInfos>
+  </ResultSummary>
+</TestRun>

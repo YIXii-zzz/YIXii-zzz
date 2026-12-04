@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Rcs.Core/Rcs.Core.csproj" />
+  </Folder>
+  <Project Path="Rcs.UI/Rcs.UI.csproj" />
+  <Folder Name="/Rcs.Tests/">
+    <Project Path="Rcs.Tests/Checks.Shared/Rcs.Checks.Shared.csproj" />
+    <Project Path="Rcs.Tests/Unit/Rcs.Core.Tests.csproj" />
+    <Project Path="Rcs.Tests/Checks/Rcs.Core.Checks.csproj" />
+    <Project Path="Rcs.Tests/Bench/Pathfinding.Bench.csproj" />
+    <Project Path="Rcs.Tests/RenderChecks/Rcs.Render.Checks.csproj" />
+    <Project Path="Rcs.Tests/UiProbe/Rcs.Runbar.Probe.csproj" />
+    <Project Path="Rcs.Tests/FleetProbe/Rcs.Fleet.Probe.csproj" />
+  </Folder>
+</Solution>
