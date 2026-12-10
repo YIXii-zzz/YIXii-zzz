@@ -1,5 +1,6 @@
 using Rcs.Core.Grid;
 using Rcs.Core.Robots;
+using Rcs.Core.Tasks;
 
 namespace Rcs.Core.Traffic;
 
@@ -58,16 +59,51 @@ public sealed class TrafficAgent
     public GridPoint? PrevGoal { get; set; }
 
     /// <summary>
-    /// 工作流阶段（仓储存取货四阶段循环）：
-    /// 0: 从工作台正中心直行驶出到工位出口（ExitWorkstation）
-    /// 1: 前往随机货架旁作业格取货（ToShelf）
-    /// 2: 运货前往工作台下方入口缓冲格（ToEntranceBelow）
-    /// 3: 沿左侧墙面返回工作台正中心放货作业（ToCenter）
+    /// 工作流阶段（仓储存取货<b>四阶段</b>循环，与 <c>TrafficCoordinator</c> 的 <c>% 4</c> 推进一致）：
+    /// <list type="number">
+    ///   <item>0 —— 从工作台正中心直行驶出到工位出口（ExitWorkstation）；</item>
+    ///   <item>1 —— 前往货架旁作业格取货（ToShelf）；</item>
+    ///   <item>2 —— 运货直接前往工作台正下方格（ToBelowCenter）；</item>
+    ///   <item>3 —— 从正下方格向北进工作台中心放货（ToCenter），放完回到阶段 0。</item>
+    /// </list>
     /// </summary>
     public int WorkflowPhase { get; set; } = 0;
 
     /// <summary>机器人绑定的专属或当前服务的工作台编号（0 表示未分配，以出生所在工作台或就近分配为准）。</summary>
     public int AssignedWorkstationId { get; set; } = 0;
+
+    /// <summary>
+    /// 当前执行中的任务；null 表示无任务（或仅有外部显式导航目的地）。
+    /// <para>
+    /// 它是 <see cref="Goal"/> 的任务化视图：<see cref="Goal"/> 仍保留为唯一的目标格真源
+    /// （派题、度量、UI 都以它为准），本字段只补充「任务类型 / 编号 / 起点」这类
+    /// 原先无处存放的业务语义。分拣投递与货架回流后续直接读它即可。
+    /// </para>
+    /// </summary>
+    public WarehouseTask? CurrentTask { get; set; }
+
+    /// <summary>任务编号计数器：每派出一题自增 1（供日志与回流追踪）。</summary>
+    public int TaskSerial { get; set; }
+
+    /// <summary>
+    /// 连续派题失败次数（回流重试计数）。
+    /// <para>
+    /// 派不出可达目标时本车原地不动、下一步重试，这就是最简单的「任务回流」：
+    /// 任务没有丢，只是返回队列等待下一轮。计数用于诊断与后续接入策略化回流
+    /// （例如超过阈值后换工位或降级为纯随机目标）。
+    /// </para>
+    /// </summary>
+    public int TaskAssignRetries { get; set; }
+
+    /// <summary>
+    /// 当前这一轮「取货→送达」周期的起始仿真时刻（秒）；null 表示不在周期内。
+    /// <para>
+    /// <b>为什么不复用任务派发时刻：</b>五阶段里每一段都会重新派题，
+    /// 若拿最近一段的派发时刻当起点，周期耗时会被算成「最后一段的耗时」，
+    /// 严重低估。真正的周期起点是「驶出工位」那一步。
+    /// </para>
+    /// </summary>
+    public double? CycleStartedAtSimSeconds { get; set; }
 
     /// <summary>连续等待步数（死锁/饥饿仲裁用）。</summary>
     public int WaitSteps { get; set; }

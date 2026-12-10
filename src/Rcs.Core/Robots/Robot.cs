@@ -717,12 +717,14 @@ public sealed class Robot : IRobot
     {
         var tolerance = _cellMeters * 1e-4;
 
-        // 在轴上（两坐标都贴近格心线）：沿用原逻辑（含「跳过已走过的起点格心」）。
+        // 在轴上（处于水平或垂直走廊轴线上）：沿用原逻辑（含「跳过已走过的起点格心」）。
+        // 注意：小车在两格之间巡航时，必有一维坐标精确位于走廊轴线上（offsetX <= tolerance 或 offsetY <= tolerance）。
+        // 曾误写为 &&，导致通道巡航中的正常改道全被误判为离轴自由停车，进而引入对角斜线。
         var nearestCol = Math.Round((_x / _cellMeters) - 0.5d);
         var nearestRow = Math.Round((_y / _cellMeters) - 0.5d);
         var offsetX = Math.Abs(_x - ((nearestCol + 0.5d) * _cellMeters));
         var offsetY = Math.Abs(_y - ((nearestRow + 0.5d) * _cellMeters));
-        if (offsetX <= tolerance && offsetY <= tolerance)
+        if (offsetX <= tolerance || offsetY <= tolerance)
         {
             return BuildRoutePointsLocked(waypoints);
         }
@@ -1254,6 +1256,13 @@ public sealed class Robot : IRobot
     /// 加上这条复核只会写成永远成立的条件（我最初确实写了，反向验证时发现它无法被任何用例击破）。
     /// </para>
     /// <para>
+    /// <b>零长度路径（目标即脚下格）必须视为已到达：</b>当上层把小车当前所在格作为
+    /// 导航目标时，寻路返回单点路径，<c>_totalLength == 0</c>。若此时仍返回 false，
+    /// 该车会永久处于「有任务却永不完成」的僵尸态——协调器的显式任务同步分支会因此
+    /// 每帧 <c>continue</c>，任务派发主循环再无机会给它派题，实测表现为「若干台车
+    /// 长期停在原地、队列里堆着几十单也接不到」。
+    /// </para>
+    /// <para>
     /// 该属性是 UI 判定"任务完成"的唯一依据，因此放在 Robot 内部而不是让 UI 自己算，
     /// 避免两边用不同口径得出不同结论。
     /// </para>
@@ -1264,10 +1273,16 @@ public sealed class Robot : IRobot
         {
             lock (_lock)
             {
-                // 没有目标、或没有路径，谈不上"到达"。
-                if (_path.Count == 0 || _totalLength <= 0)
+                // 没有路径：谈不"到达"。
+                if (_path.Count == 0)
                 {
                     return false;
+                }
+
+                // 零长度路径 = 目标与当前位置重合（或已在目标格上），天然已到达。
+                if (_totalLength <= 0)
+                {
+                    return _navigationDestination is not null;
                 }
 
                 // 弧长走完才算到达。
@@ -2631,37 +2646,25 @@ public sealed class Robot : IRobot
             TakeManualControl();
             _input.Reset();
 
-            // 后退方向 = 当前朝向反方向（任意角成立，不再量化到枚举轴）。
-            var ux = Math.Cos(_heading);
-            var uy = Math.Sin(_heading);
+            // 后退方向：必须严格沿当前网格正交轴线反方向（东/南/西/北），绝不允许沿任意斜向脱轨倒车
+            var axis = DirectionFromRadians(_heading);
+            var (axisDx, axisDy) = axis.Delta();
+            var ux = (double)axisDx;
+            var uy = (double)axisDy;
 
-            // 身后一格：沿反方向退一格宽；落点被占就逐格再退，最多到地图边界。
+            // 身后一格：退让让行的物理目标就是给对方让出路口，严格限定最多后退恰好 1 格（_cellMeters）！
+            // 彻底废除向后无限制扫描累加循环，杜绝一路倒退七八格的恶性缺陷。
             var retreat = _cellMeters;
             if (_trafficBodyClear is { } carClear)
             {
-                var found = false;
-                for (var i = 0; i < Math.Max(MapColumns, MapRows); i++)
+                var px = _x - (ux * retreat);
+                var py = _y - (uy * retreat);
+                if (px < 0 || px > _gridDefinition.WidthMeters
+                    || py < 0 || py > _gridDefinition.HeightMeters
+                    || !RetreatLineClearLocked(_x, _y, px, py, carClear)
+                    || _safety.ProbeFootprint(px, py, _heading).Collides)
                 {
-                    var px = _x - (ux * retreat);
-                    var py = _y - (uy * retreat);
-                    if (px < 0 || px > _gridDefinition.WidthMeters
-                        || py < 0 || py > _gridDefinition.HeightMeters)
-                    {
-                        break;
-                    }
-
-                    if (RetreatLineClearLocked(_x, _y, px, py, carClear)
-                        && !_safety.ProbeFootprint(px, py, _heading).Collides)
-                    {
-                        found = true;
-                        break;
-                    }
-
-                    retreat += _cellMeters;
-                }
-
-                if (!found)
-                {
+                    // 身后一格不净空或出界：直接就地停让，由后续仲裁接手，严禁向后深倒车！
                     _yieldRetreatRemaining = 0d;
                     _speed = 0d;
                     return;
@@ -2672,13 +2675,16 @@ public sealed class Robot : IRobot
         }
     }
 
-    /// <summary>推进让行后退一帧：速度积分 + 后方净空限速 + 车×车逐帧校验（任意朝向）。</summary>
+    /// <summary>推进让行后退一帧：速度积分 + 后方净空限速 + 车×车逐帧校验（严格沿正交格轴）。</summary>
     private void AdvanceYieldRetreatLocked(double dt)
     {
-        var ux = Math.Cos(_heading);
-        var uy = Math.Sin(_heading);
+        var axis = DirectionFromRadians(_heading);
+        var (axisDx, axisDy) = axis.Delta();
+        var ux = (double)axisDx;
+        var uy = (double)axisDy;
+        var axisHeading = axis.HeadingRadians();
 
-        var rearFree = _safety.FreeDistanceAlongArbitrary(_x, _y, _heading + Math.PI);
+        var rearFree = _safety.FreeDistanceAlongArbitrary(_x, _y, axisHeading + Math.PI);
         var distance = Math.Min(_yieldRetreatRemaining, rearFree);
 
         if (distance <= _cellMeters * 1e-4)
@@ -3244,18 +3250,20 @@ public sealed class Robot : IRobot
     /// </list>
     /// </summary>
     /// <param name="deltaRadians">目标相对角（弧度，带符号；正值逆时针）。</param>
-    private void TryEnterTurnLocked(double deltaRadians)
+    /// <param name="snapToQuarter">是否吸附到 90° 整数倍（段末常规直角拐弯传 true；起步对齐精确转正传 false）。</param>
+    private void TryEnterTurnLocked(double deltaRadians, bool snapToQuarter = true)
     {
-        // 吸附到 90° 的整数倍：自动巡航只可能转 90°/-90°/180°，
-        // 浮点累积出的 1.5707 这种值会让「转完是否到位」永远差一点。
-        var snapped = SnapToRightAngle(deltaRadians);
-        if (Math.Abs(snapped) <= 1e-6)
+        // 只有当明确要求吸附到 90° 整数倍（段末常规正交拐弯）时才吸附；
+        // 若当前小车处于任意姿态进行起步对齐，必须精确旋转真实 delta 弧度，
+        // 确保转完后车头能百分之百精准对齐到正交首段，绝不把 <45° 的旋转差吸附为 0 导致跳过转向！
+        var delta = snapToQuarter ? SnapToRightAngle(deltaRadians) : NormalizeAngle(deltaRadians);
+        if (Math.Abs(delta) <= 1e-4)
         {
             return;
         }
 
         _phase = CruisePhase.Rotating;
-        _rotationRemainingRadians = snapped;
+        _rotationRemainingRadians = delta;
         _angularSpeed = 0d;
         _speed = 0d;
     }
@@ -3682,9 +3690,10 @@ public sealed class Robot : IRobot
         }
 
         // 自动旋转残余一并清掉：接管瞬间若正在 Rotating，剩余角任务不能悬置，
-        // 否则下一次进入旋转分支会拿旧目标继续转。
+        // 且必须无条件将朝向吸附到最近的网格正交直角（东/南/西/北），杜绝任何旋转中途的倾角残留！
         _rotationRemainingRadians = 0d;
         _angularSpeed = 0d;
+        _heading = SnapToRightAngle(_heading);
 
         // 只同步派生视图，不动 _x/_y/_speed。
         SyncTrainToPositionLocked();
@@ -3988,8 +3997,8 @@ public sealed class Robot : IRobot
             return;
         }
 
-        // 静止起步：直接下确定性转向指令（与段末转弯共用同一条执行链）。
-        TryEnterTurnLocked(delta);
+        // 静止起步：直接下确定性转向指令，精确对齐到新路径首段（禁用 90° 吸附，杜绝漏转）。
+        TryEnterTurnLocked(delta, snapToQuarter: false);
     }
 
     /// <summary>

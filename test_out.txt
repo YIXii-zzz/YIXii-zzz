@@ -1,0 +1,108 @@
+  姝ｅ湪纭畾瑕佽繕鍘熺殑椤圭洰鈥?
+  鎵€鏈夐」鐩潎鏄渶鏂扮殑锛屾棤娉曡繕鍘熴€?
+  Rcs.Core -> C:\Users\ZhengYiXi\source\repos\RCS\src\Rcs.Core\bin\Debug\net10.0\Rcs.Core.dll
+  Rcs.Contracts -> C:\Users\ZhengYiXi\source\repos\RCS\src\Rcs.Contracts\bin\Debug\net10.0\Rcs.Contracts.dll
+  Rcs.Server -> C:\Users\ZhengYiXi\source\repos\RCS\src\Rcs.Server\bin\Debug\net10.0\Rcs.Server.dll
+  Rcs.Wes.Simulator -> C:\Users\ZhengYiXi\source\repos\RCS\src\Rcs.Wes.Simulator\bin\Debug\net10.0\Rcs.Wes.Simulator.dll
+  Rcs.Core.Tests -> C:\Users\ZhengYiXi\source\repos\RCS\Rcs.Tests\Unit\bin\Debug\net10.0\Rcs.Core.Tests.dll
+C:\Users\ZhengYiXi\source\repos\RCS\Rcs.Tests\Unit\bin\Debug\net10.0\Rcs.Core.Tests.dll (.NETCoreApp,Version=v10.0)鐨勬祴璇曡繍琛?
+鎬诲叡 1 涓祴璇曟枃浠朵笌鎸囧畾妯″紡鐩稿尮閰嶃€?
+[xUnit.net 00:00:00.79]     Rcs.Core.Tests.AutoCruiseContinuityTests.宸叉巿鏉冩鎵ц鏈熼棿涓嶅彈涓存椂闄愰€熷共棰?[SKIP]
+  宸茶烦杩?Rcs.Core.Tests.AutoCruiseContinuityTests.宸叉巿鏉冩鎵ц鏈熼棿涓嶅彈涓存椂闄愰€熷共棰?[1 ms]
+[xUnit.net 00:00:01.66]     Rcs.Core.Tests.WorkstationWorkflowTests.榛樿浠撳偍鍦板浘涓婃満鍣ㄤ汉閬靛惊鍘昏揣鏋朵笌鍥炲伐浣滃彴鏀捐揣鐨勫弻绋嬪伐浣滄祦 [FAIL]
+  澶辫触 Rcs.Core.Tests.WorkstationWorkflowTests.榛樿浠撳偍鍦板浘涓婃満鍣ㄤ汉閬靛惊鍘昏揣鏋朵笌鍥炲伐浣滃彴鏀捐揣鐨勫弻绋嬪伐浣滄祦 [590 ms]
+  閿欒娑堟伅:
+   搴斿凡鐩磋椹跺嚭宸ヤ綅鍒板嚭鍙ｆ牸
+  鍫嗘爤璺熻釜:
+     at Rcs.Core.Tests.WorkstationWorkflowTests.榛樿浠撳偍鍦板浘涓婃満鍣ㄤ汉閬靛惊鍘昏揣鏋朵笌鍥炲伐浣滃彴鏀捐揣鐨勫弻绋嬪伐浣滄祦() in C:\Users\ZhengYiXi\source\repos\RCS\Rcs.Tests\Unit\WorkstationWorkflowTests.cs:line 92
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+[xUnit.net 00:00:04.14]     Rcs.Core.Tests.SpaceTimeReservationTests.鐩稿悜涓よ溅鏃剁┖棰勭害鍚庝粛鏃犵鎾炰笖閮借兘鍒拌揪 [FAIL]
+[xUnit.net 00:00:04.90]     Rcs.Core.Tests.TrafficCoordinationTests.棰勭害鍐茬獊鎸夌瓑寰呰祫鍘嗘巿鏉?[FAIL]
+  澶辫触 Rcs.Core.Tests.SpaceTimeReservationTests.鐩稿悜涓よ溅鏃剁┖棰勭害鍚庝粛鏃犵鎾炰笖閮借兘鍒拌揪 [3 s]
+  閿欒娑堟伅:
+   R01 搴旀渶缁堝埌杈?
+  鍫嗘爤璺熻釜:
+     at Rcs.Core.Tests.SpaceTimeReservationTests.鐩稿悜涓よ溅鏃剁┖棰勭害鍚庝粛鏃犵鎾炰笖閮借兘鍒拌揪() in C:\Users\ZhengYiXi\source\repos\RCS\Rcs.Tests\Unit\SpaceTimeReservationTests.cs:line 265
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+  澶辫触 Rcs.Core.Tests.TrafficCoordinationTests.棰勭害鍐茬獊鎸夌瓑寰呰祫鍘嗘巿鏉?[3 s]
+  閿欒娑堟伅:
+   璧勫巻鎺堟潈鍚庡弻鏂归兘搴旀渶缁堝埌杈撅紙涓嶆閿侊級
+  鍫嗘爤璺熻釜:
+     at Rcs.Core.Tests.TrafficCoordinationTests.棰勭害鍐茬獊鎸夌瓑寰呰祫鍘嗘巿鏉?) in C:\Users\ZhengYiXi\source\repos\RCS\Rcs.Tests\Unit\TrafficCoordinationTests.cs:line 512
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+[xUnit.net 00:00:05.88]     Rcs.Core.Tests.WorkstationWorkflowTests.鍚勬満鍣ㄤ汉鍑虹敓鍦ㄤ笉鍚屽伐浣滃彴搴旂洿鎺ヤ粠鍚勮嚜宸ヤ綔鍙伴棬鍙ｅ嚭鍙?[FAIL]
+[xUnit.net 00:00:06.38]     Rcs.Core.Tests.TrafficCoordinationTests.寮€鏀惧尯鍩熶袱杞﹂殢鏈鸿窇_鏃犵鎾炴棤楗ラタ [FAIL]
+  澶辫触 Rcs.Core.Tests.WorkstationWorkflowTests.鍚勬満鍣ㄤ汉鍑虹敓鍦ㄤ笉鍚屽伐浣滃彴搴旂洿鎺ヤ粠鍚勮嚜宸ヤ綔鍙伴棬鍙ｅ嚭鍙?[4 s]
+  閿欒娑堟伅:
+   R03 鍒拌揪鑷繁宸ヤ綅闂ㄥ彛鍚庯紝搴旂洿鎺ュ垎閰嶈揣鏋朵换鍔★紝褰撳墠鐩爣涓?GridPoint { Column = 1, Row = 4 }
+  鍫嗘爤璺熻釜:
+     at Rcs.Core.Tests.WorkstationWorkflowTests.鍚勬満鍣ㄤ汉鍑虹敓鍦ㄤ笉鍚屽伐浣滃彴搴旂洿鎺ヤ粠鍚勮嚜宸ヤ綔鍙伴棬鍙ｅ嚭鍙?) in C:\Users\ZhengYiXi\source\repos\RCS\Rcs.Tests\Unit\WorkstationWorkflowTests.cs:line 217
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+  澶辫触 Rcs.Core.Tests.TrafficCoordinationTests.寮€鏀惧尯鍩熶袱杞﹂殢鏈鸿窇_鏃犵鎾炴棤楗ラタ [1 s]
+  閿欒娑堟伅:
+   60 绉掑唴 R01 搴斿畬鎴愯繃浠诲姟
+  鍫嗘爤璺熻釜:
+     at Rcs.Core.Tests.TrafficCoordinationTests.寮€鏀惧尯鍩熶袱杞﹂殢鏈鸿窇_鏃犵鎾炴棤楗ラタ() in C:\Users\ZhengYiXi\source\repos\RCS\Rcs.Tests\Unit\TrafficCoordinationTests.cs:line 77
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+[xUnit.net 00:00:08.85]     Rcs.Core.Tests.TaskModuleTests.娲鹃搴忓垪涓庢娊鍙朤ask妯″潡鍓嶉€愪綅涓€鑷?[FAIL]
+  澶辫触 Rcs.Core.Tests.TaskModuleTests.娲鹃搴忓垪涓庢娊鍙朤ask妯″潡鍓嶉€愪綅涓€鑷?[3 s]
+  閿欒娑堟伅:
+   Assert.Equal() Failure: Strings differ
+            鈫?(pos 1)
+Expected: "R3 phase=1 goal=1,15 ws=3"
+Actual:   "R1 phase=0 goal=0,3 ws=1"
+            鈫?(pos 1)
+  鍫嗘爤璺熻釜:
+     at Rcs.Core.Tests.TaskModuleTests.娲鹃搴忓垪涓庢娊鍙朤ask妯″潡鍓嶉€愪綅涓€鑷?) in C:\Users\ZhengYiXi\source\repos\RCS\Rcs.Tests\Unit\TaskModuleTests.cs:line 161
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+[xUnit.net 00:00:09.54]     Rcs.Core.Tests.PriorityAndGradingTests.鍗曟牸瀹介€氶亾鐩稿悜蹇呴』鍗囩骇涓哄悗閫€鎵嶈兘閫氳繃 [FAIL]
+  澶辫触 Rcs.Core.Tests.PriorityAndGradingTests.鍗曟牸瀹介€氶亾鐩稿悜蹇呴』鍗囩骇涓哄悗閫€鎵嶈兘閫氳繃 [5 s]
+  閿欒娑堟伅:
+   R01 搴旀渶缁堥€氳繃
+  鍫嗘爤璺熻釜:
+     at Rcs.Core.Tests.PriorityAndGradingTests.鍗曟牸瀹介€氶亾鐩稿悜蹇呴』鍗囩骇涓哄悗閫€鎵嶈兘閫氳繃() in C:\Users\ZhengYiXi\source\repos\RCS\Rcs.Tests\Unit\PriorityAndGradingTests.cs:line 293
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+[xUnit.net 00:00:13.18]     Rcs.Core.Tests.TrafficPerformanceTests.鍏崄鍙版瘡姝ュ崗璋冭€楁椂搴旇繙浣庝簬浼樺寲鍓嶆按骞?[FAIL]
+  澶辫触 Rcs.Core.Tests.TrafficPerformanceTests.鍏崄鍙版瘡姝ュ崗璋冭€楁椂搴旇繙浣庝簬浼樺寲鍓嶆按骞?[12 s]
+  閿欒娑堟伅:
+   80 鍙版瘡姝ュ崗璋?32.22 ms鈥斺€旀帴杩戜紭鍖栧墠鐨?104 ms锛岃鏄庢椂鍩熸埅鏂垨绮楃瓫琚墛寮变簡锛堜紭鍖栧悗 Release 瀹炴祴绾?1.5 ms锛?
+  鍫嗘爤璺熻釜:
+     at Rcs.Core.Tests.TrafficPerformanceTests.鍏崄鍙版瘡姝ュ崗璋冭€楁椂搴旇繙浣庝簬浼樺寲鍓嶆按骞?) in C:\Users\ZhengYiXi\source\repos\RCS\Rcs.Tests\Unit\TrafficPerformanceTests.cs:line 124
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+[xUnit.net 00:00:16.65]     Rcs.Core.Tests.TrafficCoordinationTests.鍐茬獊璁╄涓嶅緱鏇存崲鐩殑鍦?[FAIL]
+  澶辫触 Rcs.Core.Tests.TrafficCoordinationTests.鍐茬獊璁╄涓嶅緱鏇存崲鐩殑鍦?[1 s]
+  閿欒娑堟伅:
+   R01 鏈埌杈?(25,15) 灏辨妸鐩殑鍦版敼鎴愪簡 (11,26)
+  鍫嗘爤璺熻釜:
+     at Rcs.Core.Tests.TrafficCoordinationTests.鍐茬獊璁╄涓嶅緱鏇存崲鐩殑鍦?) in C:\Users\ZhengYiXi\source\repos\RCS\Rcs.Tests\Unit\TrafficCoordinationTests.cs:line 381
+   at System.RuntimeMethodHandle.InvokeMethod(ObjectHandleOnStack target, Void** arguments, ObjectHandleOnStack sig, BOOL isConstructor, ObjectHandleOnStack result)
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+[xUnit.net 00:00:24.08]     Rcs.Core.Tests.TrafficCoordinationTests.浜ゅ弶璺彛鍨傜洿绌胯秺_鏃犵鎾?[FAIL]
+  澶辫触 Rcs.Core.Tests.TrafficCoordinationTests.浜ゅ弶璺彛鍨傜洿绌胯秺_鏃犵鎾?[596 ms]
+  閿欒娑堟伅:
+   R01 搴斿埌杈捐繃鐩爣
+  鍫嗘爤璺熻釜:
+     at Rcs.Core.Tests.TrafficCoordinationTests.浜ゅ弶璺彛鍨傜洿绌胯秺_鏃犵鎾?) in C:\Users\ZhengYiXi\source\repos\RCS\Rcs.Tests\Unit\TrafficCoordinationTests.cs:line 165
+   at System.RuntimeMethodHandle.InvokeMethod(ObjectHandleOnStack target, Void** arguments, ObjectHandleOnStack sig, BOOL isConstructor, ObjectHandleOnStack result)
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+[xUnit.net 00:00:27.13]     Rcs.Core.Tests.TrafficCoordinationTests.鐙獎閫氶亾鐩稿悜閫氳_鏃犵鎾炰笖鑳芥仮澶?[FAIL]
+  澶辫触 Rcs.Core.Tests.TrafficCoordinationTests.鐙獎閫氶亾鐩稿悜閫氳_鏃犵鎾炰笖鑳芥仮澶?[2 s]
+  閿欒娑堟伅:
+   120 绉掑唴 R01 搴斿畬鎴愯繃浠诲姟
+  鍫嗘爤璺熻釜:
+     at Rcs.Core.Tests.TrafficCoordinationTests.鐙獎閫氶亾鐩稿悜閫氳_鏃犵鎾炰笖鑳芥仮澶?) in C:\Users\ZhengYiXi\source\repos\RCS\Rcs.Tests\Unit\TrafficCoordinationTests.cs:line 127
+   at System.RuntimeMethodHandle.InvokeMethod(ObjectHandleOnStack target, Void** arguments, ObjectHandleOnStack sig, BOOL isConstructor, ObjectHandleOnStack result)
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+
+澶辫触!  - 澶辫触:    11锛岄€氳繃:   426锛屽凡璺宠繃:     1锛屾€昏:   438锛屾寔缁椂闂? 30 s - Rcs.Core.Tests.dll (net10.0)

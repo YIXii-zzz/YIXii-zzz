@@ -10,7 +10,7 @@ namespace Rcs.Traffic.Probe;
 /// <para>
 /// <b>为什么要专门做这个探针：</b>此前的 <c>Program.cs</c> 基线跑的是 30×30 空地图 +
 /// 8 台车 + 固定种子 + 纯随机派题；而 UI 实际是 36×24 货架仓 + 单向流开启 +
-/// <b>无种子</b> + 四阶段仓储工作流。两者派题语义与拓扑完全不同——
+/// <b>无种子</b> + 五阶段仓储工作流。两者派题语义与拓扑完全不同——
 /// 这解释了为什么探针长期全绿而 UI 里天天卡死。探针与现场不同构，测出来的绿灯毫无意义。
 /// </para>
 /// </summary>
@@ -18,16 +18,20 @@ internal static class UiLikeDiag
 {
     private static readonly double Dt = Robot.SimulationStepSeconds;
 
-    public static void Run(int seconds, int robotCount, int seed)
+    public static void Run(int seconds, int robotCount, int seed, bool oneWay = true)
     {
         var grid = new GridDefinition(36, 24, 0.55);
         var map = BuildShelfWarehouseMap();
 
+        var wsSource = new Rcs.Core.Tasks.WesWorkflowTaskSource(grid, map) { RoamAllowed = true };
+        var wsDeliveryCounts = new Dictionary<int, int>();
+
         var traffic = new TrafficCoordinator(grid, map, seed: seed)
         {
             RoamEnabled = true,
-            OneWayFlowEnabled = true,
+            OneWayFlowEnabled = oneWay,
             MetricsEnabled = true,
+            TaskSource = wsSource,
         };
 
         var robots = SpawnRobots(grid, map, robotCount, traffic);
@@ -176,6 +180,14 @@ internal static class UiLikeDiag
             Console.WriteLine($"  R{id:00}  起于 step {start,6}  长 {len,6} 步（{len * Dt,5:F1} s）  pos=({r.CurrentCell.Column},{r.CurrentCell.Row}) dir={Robot.DirectionFromRadians(r.Snapshot.HeadingRadians)} goal=({r.NavigationDestination?.Column},{r.NavigationDestination?.Row}) wait={ag.WaitSteps} tenure={ag.WaitTenureSteps} yld={ag.YieldEscalations}  {why}");
         }
 
+        Console.WriteLine("工作台交付单数分布（WS 1~8）：");
+        foreach (var ws in Rcs.Core.Grid.WarehouseLayout.Workstations)
+        {
+            var count = wsSource.WorkstationCompletedCounts.GetValueOrDefault(ws.Id, 0);
+            var side = ws.IsRightSide ? "右" : "左";
+            Console.WriteLine($"  WS{ws.Id} ({side}侧 @ {ws.CenterCell}): {count} 单");
+        }
+
         Console.WriteLine("汇总：" + traffic.Metrics.Summary());
 
         foreach (var robot in robots)
@@ -194,19 +206,19 @@ internal static class UiLikeDiag
 
         int[][] colBlocks =
         [
-            [10, 14],
-            [17, 21],
-            [24, 28],
-            [31, 34],
+            [6, 9],
+            [13, 16],
+            [20, 23],
+            [27, 30],
         ];
 
         int[][] shelfPairs =
         [
-            [2, 3],
+            [3, 4],
             [7, 8],
-            [12, 13],
-            [17, 18],
-            [21, 22],
+            [11, 12],
+            [15, 16],
+            [19, 20],
         ];
 
         foreach (var cb in colBlocks)
@@ -250,7 +262,7 @@ internal static class UiLikeDiag
             robot.SetObstacleMap(map);
             robots.Add(robot);
 
-            // 与 UI 一致：RoamEnabled 逐台开启，协调器负责派四阶段工作流。
+            // 与 UI 一致：RoamEnabled 逐台开启，协调器负责派五阶段工作流。
             traffic.Register(robot).RoamEnabled = true;
         }
 

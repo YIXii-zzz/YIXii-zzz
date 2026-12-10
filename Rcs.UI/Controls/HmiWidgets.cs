@@ -87,7 +87,7 @@ internal static class UiTheme
 /// </summary>
 internal sealed class SectionPanel : Panel
 {
-    private const int HeaderHeight = 32;
+    private const int HeaderHeight = 38;
 
     private string _title;
 
@@ -95,7 +95,7 @@ internal sealed class SectionPanel : Panel
     {
         _title = title;
         BackColor = UiTheme.Panel;
-        Padding = new Padding(12, HeaderHeight + 6, 12, 10);
+        Padding = new Padding(14, HeaderHeight + 8, 14, 10);
         SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.ResizeRedraw, true);
     }
 
@@ -104,8 +104,8 @@ internal sealed class SectionPanel : Panel
     {
         get
         {
-            var top = HeaderHeight + 6;
-            return new Rectangle(12, top, Math.Max(0, Width - 24), Math.Max(0, Height - top - 8));
+            var top = HeaderHeight + 8;
+            return new Rectangle(14, top, Math.Max(0, Width - 28), Math.Max(0, Height - top - 8));
         }
     }
 
@@ -124,15 +124,15 @@ internal sealed class SectionPanel : Panel
 
         // 标题左侧的橙色刻度块：品牌组标识（参考图 RCS-Lite 橙色系）。
         using var accent = new SolidBrush(UiTheme.AccentOrange);
-        g.FillRectangle(accent, 12, 9, 3, 14);
+        g.FillRectangle(accent, 14, 10, 4, 18);
 
         using var titleBrush = new SolidBrush(UiTheme.Text);
-        using var titleFont = new Font("Microsoft YaHei UI", 9f, FontStyle.Bold);
-        g.DrawString(_title, titleFont, titleBrush, 22, 7);
+        using var titleFont = new Font("Microsoft YaHei UI", 10.5f, FontStyle.Bold);
+        g.DrawString(_title, titleFont, titleBrush, 26, 8);
 
         // 标题带底部细分隔线。
         using var line = new Pen(UiTheme.Line);
-        g.DrawLine(line, 12, HeaderHeight - 1, Width - 13, HeaderHeight - 1);
+        g.DrawLine(line, 14, HeaderHeight - 1, Width - 15, HeaderHeight - 1);
     }
 }
 
@@ -155,7 +155,7 @@ internal sealed class StatusBadge : Control
             true);
         BackColor = UiTheme.Panel;
         ForeColor = UiTheme.Text;
-        Height = 24;
+        Height = 28;
     }
 
     /// <summary>更新灯色与文本。仅 UI 线程调用。</summary>
@@ -178,12 +178,12 @@ internal sealed class StatusBadge : Control
 
         var cy = Height / 2f;
         using var dot = new SolidBrush(_dotColor);
-        g.FillEllipse(dot, 4, cy - 4, 8, 8);
+        g.FillEllipse(dot, 4, cy - 5, 10, 10);
 
         using var brush = new SolidBrush(ForeColor);
-        using var font = new Font("Microsoft YaHei UI", 9f);
+        using var font = new Font("Microsoft YaHei UI", 10.5f);
         var textSize = g.MeasureString(_text, font);
-        g.DrawString(_text, font, brush, 18, cy - (textSize.Height / 2f));
+        g.DrawString(_text, font, brush, 20, cy - (textSize.Height / 2f));
     }
 }
 
@@ -208,7 +208,7 @@ internal sealed class TelemetryRow : Control
             | ControlStyles.ResizeRedraw,
             true);
         BackColor = UiTheme.Panel;
-        Height = 26;
+        Height = 30;
     }
 
     /// <summary>更新数值与颜色。值没变就不重绘，省掉 60FPS 下的无效刷新。</summary>
@@ -231,12 +231,12 @@ internal sealed class TelemetryRow : Control
         var cy = Height / 2f;
 
         using var captionBrush = new SolidBrush(UiTheme.Muted);
-        using var captionFont = new Font("Microsoft YaHei UI", 9f);
+        using var captionFont = new Font("Microsoft YaHei UI", 10.5f);
         var captionSize = g.MeasureString(_caption, captionFont);
         g.DrawString(_caption, captionFont, captionBrush, 0, cy - (captionSize.Height / 2f));
 
         using var valueBrush = new SolidBrush(_valueColor);
-        using var valueFont = new Font("Consolas", 10f);
+        using var valueFont = new Font("Consolas", 11.5f);
         var valueSize = g.MeasureString(_value, valueFont);
         g.DrawString(_value, valueFont, valueBrush, Width - valueSize.Width, cy - (valueSize.Height / 2f));
 

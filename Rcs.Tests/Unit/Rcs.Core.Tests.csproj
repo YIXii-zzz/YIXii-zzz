@@ -16,6 +16,9 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Rcs.Core\Rcs.Core.csproj" />
+    <ProjectReference Include="..\..\src\Rcs.Contracts\Rcs.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Rcs.Wes.Simulator\Rcs.Wes.Simulator.csproj" />
+    <ProjectReference Include="..\..\src\Rcs.Server\Rcs.Server.csproj" />
   </ItemGroup>
 
 </Project>

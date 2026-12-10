@@ -22,7 +22,72 @@ internal static class OncomingFollowDiag
     {
         RunFollowing();
         Console.WriteLine();
+        RunFollowingTurn();
+        Console.WriteLine();
         RunOncoming();
+    }
+
+    /// <summary>
+    /// 同向跟车 + 前车转弯：这是用户实际抱怨的场景。
+    /// <para>
+    /// 场景：R02 紧跟 R01 同向东行，R01 前方需要右转（东 → 南）。
+    /// R01 必须先减速、停车、原地转 90°（1.5 s）、再起步驶离；
+    /// 这段时间 R02 必须<b>原地等住</b>，而不是判定冲突去重规划绕路。
+    /// </para>
+    /// <para>期望：R02 重规划次数 = 0，且等待结束后两车都能到达。</para>
+    /// </summary>
+    private static void RunFollowingTurn()
+    {
+        var grid = GridDefinition.Default;
+        var map = GridObstacleMap.From(grid);
+
+        using var engine = new SimulationEngine();
+        var traffic = new TrafficCoordinator(grid, map, seed: 5) { RoamEnabled = false };
+        engine.Traffic = traffic;
+
+        // R01 在东行走廊上，离转弯点 2 格；R02 紧跟在 R01 后方约 1 格。
+        var r1 = NewRobot(1, new GridPoint(12, 15), GridDirection.East, map);
+        var r2 = NewRobot(2, new GridPoint(10, 15), GridDirection.East, map);
+        traffic.Register(r1).RoamEnabled = false;
+        traffic.Register(r2).RoamEnabled = false;
+
+        // R01 目标在南侧 → 必须在 (14,15) 附近右转朝南；R02 继续东行。
+        r1.NavigateTo(new GridPoint(14, 22));
+        r2.NavigateTo(new GridPoint(26, 15));
+
+        var replans = 0;
+        var followWaitFrames = 0;
+        var minCenterDistance = double.PositiveInfinity;
+
+        var steps = (int)(40d / Dt);
+        for (var i = 0; i < steps; i++)
+        {
+            traffic.Step(Dt);
+            r1.Advance(Dt);
+            r2.Advance(Dt);
+
+            var a2 = traffic.Agents.First(a => a.Robot.Id == 2);
+
+            // 跟车停等机制已按吞吐优先原则回滚（见 TrafficCoordinator 跟车分支注释），
+            // 这里改测「识别为跟车且零速」的步数，作为回滚后仍可能出现的排队等待度量。
+            if (a2.FollowLeaderId == 1 && r2.CurrentSpeed <= 0.05d)
+            {
+                followWaitFrames++;
+            }
+
+            replans = Math.Max(replans, a2.ConsecutiveReplans);
+
+            var dx = r1.Snapshot.XMeters - r2.Snapshot.XMeters;
+            var dy = r1.Snapshot.YMeters - r2.Snapshot.YMeters;
+            minCenterDistance = Math.Min(minCenterDistance, Math.Sqrt((dx * dx) + (dy * dy)));
+        }
+
+        Console.WriteLine("【同向跟车 + 前车转弯】R01 前方右转（东→南），R02 紧跟同向东行 40 s");
+        Console.WriteLine($"  R02 跟车零速步数 = {followWaitFrames}（{followWaitFrames * 100.0 / steps:F1}%）");
+        Console.WriteLine($"  R02 连续重规划次数 = {replans}（期望 0：应等前车转完，不绕路）");
+        Console.WriteLine($"  两车最小中心距 = {minCenterDistance:F3} m（须 > 0.336 m 车长，否则贴脸）");
+        Console.WriteLine($"  R01 到达 = {r1.Arrived}，R02 到达 = {r2.Arrived}");
+        Console.WriteLine($"  仲裁次数 = {traffic.Metrics.ArbitrationCount}，重规划 = {traffic.Metrics.ReplanCount}");
     }
 
     /// <summary>

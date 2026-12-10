@@ -1,0 +1,21 @@
+  姝ｅ湪纭畾瑕佽繕鍘熺殑椤圭洰鈥?
+  鎵€鏈夐」鐩潎鏄渶鏂扮殑锛屾棤娉曡繕鍘熴€?
+  Rcs.Contracts -> C:\Users\ZhengYiXi\source\repos\RCS\src\Rcs.Contracts\bin\Debug\net10.0\Rcs.Contracts.dll
+  Rcs.Core -> C:\Users\ZhengYiXi\source\repos\RCS\src\Rcs.Core\bin\Debug\net10.0\Rcs.Core.dll
+  Rcs.Wes.Simulator -> C:\Users\ZhengYiXi\source\repos\RCS\src\Rcs.Wes.Simulator\bin\Debug\net10.0\Rcs.Wes.Simulator.dll
+  Rcs.Server -> C:\Users\ZhengYiXi\source\repos\RCS\src\Rcs.Server\bin\Debug\net10.0\Rcs.Server.dll
+  Rcs.Core.Tests -> C:\Users\ZhengYiXi\source\repos\RCS\Rcs.Tests\Unit\bin\Debug\net10.0\Rcs.Core.Tests.dll
+C:\Users\ZhengYiXi\source\repos\RCS\Rcs.Tests\Unit\bin\Debug\net10.0\Rcs.Core.Tests.dll (.NETCoreApp,Version=v10.0)鐨勬祴璇曡繍琛?
+鎬诲叡 1 涓祴璇曟枃浠朵笌鎸囧畾妯″紡鐩稿尮閰嶃€?
+[xUnit.net 00:00:01.00]     Rcs.Core.Tests.AutoCruiseContinuityTests.宸叉巿鏉冩鎵ц鏈熼棿涓嶅彈涓存椂闄愰€熷共棰?[SKIP]
+  宸茶烦杩?Rcs.Core.Tests.AutoCruiseContinuityTests.宸叉巿鏉冩鎵ц鏈熼棿涓嶅彈涓存椂闄愰€熷共棰?[1 ms]
+[xUnit.net 00:00:15.10]     Rcs.Core.Tests.TrafficPerformanceTests.鍏崄鍙版瘡姝ュ崗璋冭€楁椂搴旇繙浣庝簬浼樺寲鍓嶆按骞?[FAIL]
+  澶辫触 Rcs.Core.Tests.TrafficPerformanceTests.鍏崄鍙版瘡姝ュ崗璋冭€楁椂搴旇繙浣庝簬浼樺寲鍓嶆按骞?[14 s]
+  閿欒娑堟伅:
+   80 鍙版瘡姝ュ崗璋?34.66 ms鈥斺€旀帴杩戜紭鍖栧墠鐨?104 ms锛岃鏄庢椂鍩熸埅鏂垨绮楃瓫琚墛寮变簡锛堜紭鍖栧悗 Release 瀹炴祴绾?1.5 ms锛?
+  鍫嗘爤璺熻釜:
+     at Rcs.Core.Tests.TrafficPerformanceTests.鍏崄鍙版瘡姝ュ崗璋冭€楁椂搴旇繙浣庝簬浼樺寲鍓嶆按骞?) in C:\Users\ZhengYiXi\source\repos\RCS\Rcs.Tests\Unit\TrafficPerformanceTests.cs:line 124
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+
+澶辫触!  - 澶辫触:     1锛岄€氳繃:   436锛屽凡璺宠繃:     1锛屾€昏:   438锛屾寔缁椂闂? 34 s - Rcs.Core.Tests.dll (net10.0)

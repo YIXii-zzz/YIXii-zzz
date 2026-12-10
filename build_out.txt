@@ -1,0 +1,20 @@
+  姝ｅ湪纭畾瑕佽繕鍘熺殑椤圭洰鈥?
+  鎵€鏈夐」鐩潎鏄渶鏂扮殑锛屾棤娉曡繕鍘熴€?
+  Rcs.Core -> C:\Users\ZhengYiXi\source\repos\RCS\src\Rcs.Core\bin\Debug\net10.0\Rcs.Core.dll
+  Rcs.Contracts -> C:\Users\ZhengYiXi\source\repos\RCS\src\Rcs.Contracts\bin\Debug\net10.0\Rcs.Contracts.dll
+  Rcs.Checks.Shared -> C:\Users\ZhengYiXi\source\repos\RCS\Rcs.Tests\Checks.Shared\bin\Debug\net10.0\Rcs.Checks.Shared.dll
+  Rcs.UI -> C:\Users\ZhengYiXi\source\repos\RCS\Rcs.UI\bin\Debug\net10.0-windows\Rcs.UI.dll
+  Rcs.Core.Checks -> C:\Users\ZhengYiXi\source\repos\RCS\Rcs.Tests\Checks\bin\Debug\net10.0\Rcs.Core.Checks.dll
+  Rcs.Fleet.Probe -> C:\Users\ZhengYiXi\source\repos\RCS\Rcs.Tests\FleetProbe\bin\Debug\net10.0-windows\Rcs.Fleet.Probe.dll
+  Rcs.Runbar.Probe -> C:\Users\ZhengYiXi\source\repos\RCS\Rcs.Tests\UiProbe\bin\Debug\net10.0-windows\Rcs.Runbar.Probe.dll
+  Rcs.Render.Checks -> C:\Users\ZhengYiXi\source\repos\RCS\Rcs.Tests\RenderChecks\bin\Debug\net10.0-windows\Rcs.Render.Checks.dll
+  Pathfinding.Bench -> C:\Users\ZhengYiXi\source\repos\RCS\Rcs.Tests\Bench\bin\Debug\net10.0\Pathfinding.Bench.dll
+  Rcs.Server -> C:\Users\ZhengYiXi\source\repos\RCS\src\Rcs.Server\bin\Debug\net10.0\Rcs.Server.dll
+  Rcs.Wes.Simulator -> C:\Users\ZhengYiXi\source\repos\RCS\src\Rcs.Wes.Simulator\bin\Debug\net10.0\Rcs.Wes.Simulator.dll
+  Rcs.Core.Tests -> C:\Users\ZhengYiXi\source\repos\RCS\Rcs.Tests\Unit\bin\Debug\net10.0\Rcs.Core.Tests.dll
+
+宸叉垚鍔熺敓鎴愩€?
+    0 涓鍛?
+    0 涓敊璇?
+
+宸茬敤鏃堕棿 00:00:04.21

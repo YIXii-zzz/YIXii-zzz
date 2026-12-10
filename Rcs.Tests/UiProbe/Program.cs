@@ -128,6 +128,61 @@ internal static class Program
         WaitUntil(() => Math.Abs(newRobot.Snapshot.XMeters - initialX) > 0.05, 1500);
         Check("载入新地图后机器人正常运动行驶（位移发生改变）", Math.Abs(newRobot.Snapshot.XMeters - initialX) > 0.05);
 
+        Console.WriteLine("=== G. 产能监控看板四大板块自动化断言 ===");
+        var tpmVal = Get<Label>(form, "_prodThroughputValue");
+        var tpmDet = Get<Label>(form, "_prodThroughputDetail");
+        var robVal = Get<Label>(form, "_prodRobotStatusValue");
+        var robDet = Get<Label>(form, "_prodRobotTimeDetail");
+        var cycVal = Get<Label>(form, "_prodCycleQuantiles");
+        var cycDet = Get<Label>(form, "_prodCycleDetail");
+        var trfVal = Get<Label>(form, "_prodTrafficWait");
+        var trfDet = Get<Label>(form, "_prodTrafficDetail");
+
+        var syncProd = typeof(MainForm).GetMethod("SyncProductionStatus", BindingFlags.NonPublic | BindingFlags.Instance)!;
+        syncProd.Invoke(form, null);
+
+        // 1. 单机状态下显示
+        Check("单机模式核心产能提示正确", tpmVal.Text.Contains("单车模式"));
+        Check("单机模式车辆状态提示正确", robVal.Text == "单机独立运行");
+
+        // 2. 模拟接入多机 TrafficCoordinator 进行多场景测试
+        var grid = Get<Rcs.Core.Grid.GridDefinition>(form, "_grid");
+        var mockTraffic = new Rcs.Core.Traffic.TrafficCoordinator(grid, new Rcs.Core.Grid.GridObstacleMap(grid.Columns, grid.Rows));
+        typeof(MainForm).GetField("_traffic", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(form, mockTraffic);
+
+        // 场景 A: 启动 20 秒处于采样阶段 (<60s)
+        mockTraffic.Production.Tick(20, 20, activeRobots: 4, registeredRobots: 4, trafficStoppedSeconds: 8.5, conflictWaitCount: 3);
+        syncProd.Invoke(form, null);
+
+        Check("采样期核心产能正确显示采样中", tpmVal.Text.Contains("采样中 (已运行 20s / 60s)"));
+        Check("采样期核心产能使用警示黄强调色", tpmVal.ForeColor.ToArgb() == Color.FromArgb(0xFA, 0xAD, 0x14).ToArgb());
+        Check("采样期机器人状态正确显示投入与注册台数", robVal.Text == "投入 4 / 注册 4 台");
+        Check("采样期机器人投入时间正确呈现", robDet.Text.Contains("60s投入") && robDet.Text.Contains("累计投入"));
+        Check("少于5件时周期栏显示样本不足", cycVal.Text.Contains("样本不足 (0/5)"));
+        Check("交通调度栏正确显示等待时间与冲突次数", trfVal.Text.Contains("等待累计: 8.5s") && trfVal.Text.Contains("冲突停顿: 3次"));
+
+        // 场景 B: 推进到 70 秒并完成 10 件任务（每件耗时 15s），退出采样阶段
+        mockTraffic.Production.Tick(0, 0, activeRobots: 4, registeredRobots: 4);
+        for (var i = 0; i < 10; i++)
+        {
+            mockTraffic.Production.Tick(10 + i * 5, 10 + i * 5, activeRobots: 4, registeredRobots: 4);
+            mockTraffic.Production.OnCycleCompleted(new Rcs.Core.Production.ProductionEvent(
+                SimSeconds: 10 + i * 5,
+                WallSeconds: 10 + i * 5,
+                RobotId: 1 + (i % 4),
+                Source: Rcs.Core.Production.ProductionCycleSource.Simulated,
+                Kind: Rcs.Core.Tasks.TaskKind.ShelfPick,
+                DurationSeconds: 15.0 + i));
+        }
+        mockTraffic.Production.Tick(70, 70, activeRobots: 4, registeredRobots: 4);
+        syncProd.Invoke(form, null);
+
+        Check("满60秒后实时产能显示数值与单位", tpmVal.Text.Contains("件/分") && !tpmVal.Text.Contains("采样中"));
+        Check("满60秒后核心产能使用完成绿强调色", tpmVal.ForeColor.ToArgb() == Color.FromArgb(0x00, 0xB5, 0x78).ToArgb());
+        Check("累计产能与单机产能正确计算与展示", tpmDet.Text.Contains("累计:") && tpmDet.Text.Contains("单机:"));
+        Check("样本充足时周期栏显示P50与P90分位数", cycVal.Text.Contains("P50:") && cycVal.Text.Contains("P90:"));
+        Check("周期详情行显示60s均值与累计完成件数", cycDet.Text.Contains("60s均值:") && cycDet.Text.Contains("累计完成: 10件"));
+
         form.Close();
 
         Console.WriteLine();

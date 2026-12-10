@@ -29,18 +29,20 @@ public sealed class RobotCard : Control
     /// <summary>
     /// 卡片高度（像素）：标题行 + 位置 + 目标 + 速度/朝向 + 模式/完成数 + 单机启停/删除按钮行。
     /// <para>
-    /// 实测布局：标题基 7，下列每行 +22（34 / 56 / 78 / 100），第 5 行底部落在 119；
-    /// 操作按钮放在 y=126，按钮高约 40（含上下各 10px 内边距）→ 底 166；
-    /// 再留 24px 下边距 → 190。
+    /// 实测布局：标题基 4，下列每行 +19（24 / 43 / 62 / 81），第 5 行底部落在 96；
+    /// 操作按钮放在 y=100，按钮高 26 → 底 126；再留 14px 下边距 → 140。
     /// </para>
     /// <para>
-    /// <b>为什么把按钮内边距放大到上下各 10、左右各 20：</b>按「文字宽 + 12」算出的按钮
-    /// 在像素上确实放得下，但实际渲染时文字顶部与按钮边框几乎贴在一起（GDI 基线
-    /// 偏移导致视觉上像被裁）。留足内边距比精确卡尺寸可靠——视觉安全余量不该
-    /// 靠计算博到最后一像素。
+    /// <b>为什么按钮保留上下各 8px 内边距：</b>按「文字高 + 2」算出的按钮在像素上确实
+    /// 放得下，但 GDI 基线偏移会让文字顶部与边框几乎贴住，视觉上像被裁。
+    /// 紧凑化只能在留足最小视觉余量的前提下压缩，不能压到最后一像素。
+    /// </para>
+    /// <para>
+    /// <b>高度是硬约束：</b>车队列表是 Percent(100) 行，卡片越矮同屏显示的车越多，
+    /// 但卡片本身不能自适应——它承载 6 行定高文本，压过头就会把最后一行裁成半个字。
     /// </para>
     /// </summary>
-    public const int CardHeight = 190;
+    public const int CardHeight = 170;
 
     private IRobot? _robot;
     private readonly Button _toggleButton;
@@ -74,7 +76,7 @@ public sealed class RobotCard : Control
             | ControlStyles.ResizeRedraw,
             true);
         BackColor = UiTheme.Sunken;
-        Margin = new Padding(0, 0, 0, 6);
+        Margin = new Padding(0, 0, 0, 4);
         Cursor = Cursors.Hand;
 
         _toggleButton = CreateCardButton(StopButtonText, UiTheme.Alert);
@@ -130,7 +132,7 @@ public sealed class RobotCard : Control
             FlatStyle = FlatStyle.Flat,
             BackColor = Color.FromArgb(0xF2, 0xF4, 0xF7),
             ForeColor = foreColor,
-            Font = new Font("Microsoft YaHei UI", 8.5f, FontStyle.Bold),
+            Font = new Font("Microsoft YaHei UI", 9.5f, FontStyle.Bold),
             Cursor = Cursors.Hand,
             TabStop = false,
         };
@@ -138,10 +140,9 @@ public sealed class RobotCard : Control
         btn.FlatAppearance.BorderSize = 1;
         btn.FlatAppearance.MouseOverBackColor = Color.FromArgb(0xE5, 0xE9, 0xF2);
 
-        // 尺寸 = 文字实测 + 充足内边距（左右各 22、上下各 10）。
-        // 确保高对比度实色背景，文字完全居中不被裁切。
+        // 尺寸 = 文字实测 + 最小视觉内边距（左右各 16、上下各 8）。
         var textSize = TextRenderer.MeasureText(text, btn.Font);
-        btn.Size = new Size(textSize.Width + 44, Math.Max(32, textSize.Height + 14));
+        btn.Size = new Size(textSize.Width + 34, Math.Max(30, textSize.Height + 10));
         return btn;
     }
 
@@ -162,10 +163,10 @@ public sealed class RobotCard : Control
 
         const int buttonY = 126;
         _toggleButton.Bounds = new Rectangle(
-            12, buttonY, Math.Max(_toggleButton.Width, 108), _toggleButton.Height);
+            12, buttonY, Math.Max(_toggleButton.Width, 110), _toggleButton.Height);
         _deleteButton.Bounds = new Rectangle(
-            Math.Max(128, Width - 12 - _deleteButton.Width), buttonY,
-            Math.Max(_deleteButton.Width, 98), _deleteButton.Height);
+            Math.Max(126, Width - 12 - _deleteButton.Width), buttonY,
+            Math.Max(_deleteButton.Width, 96), _deleteButton.Height);
     }
 
     /// <summary>本卡片对应的机器人；首次刷新前为 null。</summary>
@@ -244,8 +245,8 @@ public sealed class RobotCard : Control
         }
 
         // 文字长度不同（「■ 停止」vs「▲ 启动」）需要重新量宽度，否则切换后会被裁。
-        // 内边距与 CreateCardButton 保持一致（左右各 20）。
-        var neededWidth = TextRenderer.MeasureText(_toggleButton.Text, _toggleButton.Font).Width + 40;
+        // 内边距与 CreateCardButton 保持一致（左右各 16）。
+        var neededWidth = TextRenderer.MeasureText(_toggleButton.Text, _toggleButton.Font).Width + 32;
         if (_toggleButton.Width < neededWidth)
         {
             _toggleButton.Width = neededWidth;
@@ -335,32 +336,32 @@ public sealed class RobotCard : Control
             g.DrawRectangle(border, bounds);
         }
 
-        using var idFont = new Font("Microsoft YaHei UI", 10f, FontStyle.Bold);
-        using var statusFont = new Font("Microsoft YaHei UI", 8.5f, FontStyle.Bold);
-        using var captionFont = new Font("Microsoft YaHei UI", 8.5f);
-        using var valueFont = new Font("Consolas", 9f);
+        using var idFont = new Font("Microsoft YaHei UI", 12f, FontStyle.Bold);
+        using var statusFont = new Font("Microsoft YaHei UI", 10f, FontStyle.Bold);
+        using var captionFont = new Font("Microsoft YaHei UI", 9.5f);
+        using var valueFont = new Font("Consolas", 10f);
         using var idBrush = new SolidBrush(_selected ? UiTheme.AccentOrange : UiTheme.Text);
         using var statusBrush = new SolidBrush(_statusColor);
         using var captionBrush = new SolidBrush(UiTheme.Muted);
         using var valueBrush = new SolidBrush(UiTheme.Text);
 
-        g.DrawString(_idText, idFont, idBrush, 12, 7);
+        g.DrawString(_idText, idFont, idBrush, 12, 4);
 
         // 状态文本右对齐到卡片内边距。
         var statusSize = g.MeasureString(_statusText, statusFont);
-        g.DrawString(_statusText, statusFont, statusBrush, Width - 12 - statusSize.Width, 10);
+        g.DrawString(_statusText, statusFont, statusBrush, Width - 12 - statusSize.Width, 6);
 
-        DrawRow(g, "位置", _positionText, 34, captionFont, valueFont, captionBrush, valueBrush);
-        DrawRow(g, "目标", _targetText, 56, captionFont, valueFont, captionBrush, valueBrush);
+        DrawRow(g, "位置", _positionText, 29, captionFont, valueFont, captionBrush, valueBrush);
+        DrawRow(g, "目标", _targetText, 52, captionFont, valueFont, captionBrush, valueBrush);
 
         // 「速度 | 朝向」并排：一行放下两个短字段，卡片才不至于过长。
-        g.DrawString("速度", captionFont, captionBrush, 12, 80);
-        g.DrawString(_speedText, valueFont, valueBrush, 46, 78);
+        g.DrawString("速度", captionFont, captionBrush, 12, 77);
+        g.DrawString(_speedText, valueFont, valueBrush, 50, 75);
 
         var headingSize = g.MeasureString(_headingText, valueFont);
-        g.DrawString(_headingText, valueFont, valueBrush, Width - 12 - headingSize.Width, 78);
+        g.DrawString(_headingText, valueFont, valueBrush, Width - 12 - headingSize.Width, 75);
         var headingCaptionSize = g.MeasureString("朝向", captionFont);
-        g.DrawString("朝向", captionFont, captionBrush, Width - 20 - headingCaptionSize.Width - headingSize.Width, 80);
+        g.DrawString("朝向", captionFont, captionBrush, Width - 18 - headingCaptionSize.Width - headingSize.Width, 77);
 
         DrawRow(g, "模式", _modeText, 100, captionFont, valueFont, captionBrush, valueBrush);
 
@@ -380,8 +381,8 @@ public sealed class RobotCard : Control
         Brush captionBrush,
         Brush valueBrush)
     {
-        g.DrawString(caption, captionFont, captionBrush, 12, y + 2);
-        g.DrawString(value, valueFont, valueBrush, 46, y);
+        g.DrawString(caption, captionFont, captionBrush, 12, y + 1);
+        g.DrawString(value, valueFont, valueBrush, 52, y);
     }
 }
 

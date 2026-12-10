@@ -84,8 +84,8 @@ internal static class SnapshotExporter
         try
         {
             using var form = new Rcs.UI.Forms.MainForm();
-            form.Width = 1360;
-            form.Height = 840;
+            form.Width = 1500;
+            form.Height = 920;
 
             form.Show();
             Application.DoEvents();

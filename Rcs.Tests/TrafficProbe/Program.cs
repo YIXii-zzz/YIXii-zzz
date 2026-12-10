@@ -194,14 +194,63 @@ internal static class Program
             return 0;
         }
 
-        // UI 等价场景诊断：36×24 货架仓 + 单向流 + 四阶段工作流。
-        // 用法：ui-diag [秒数] [车数] [种子]
+        // 工作台出生格的可旋转性逐格体检（添加机器人报「无空闲工作台」的根因）。
+        if (args.Length > 0 && args[0] == "ws-spawn-diag")
+        {
+            WsSpawnDiag.Run();
+            return 0;
+        }
+
+        // 真实运行中复算 PickSpawnCell 四道判据，定位是哪一条判死工作台。
+        if (args.Length > 0 && args[0] == "ws-block-diag")
+        {
+            WsSpawnBlockDiag.Run(
+                args.Length > 1 ? int.Parse(args[1]) : 120,
+                args.Length > 2 ? int.Parse(args[2]) : 16,
+                args.Length > 3 ? int.Parse(args[3]) : 7);
+            return 0;
+        }
+
+        // 两车同时进入同一格的几何真相（十字交汇 / 相向直行）。
+        if (args.Length > 0 && args[0] == "same-cell-diag")
+        {
+            SameCellDiag.Run();
+            return 0;
+        }
+
+        // 车体重叠（互相碾压）诊断：生产配置下多车漫游中逐步核验车体相交。
+        if (args.Length > 0 && args[0] == "overlap-diag")
+        {
+            OverlapDiag.Run(
+                args.Length > 1 ? int.Parse(args[1]) : 120,
+                args.Length > 2 ? int.Parse(args[2]) : 16,
+                args.Length > 3 ? int.Parse(args[3]) : 7);
+            return 0;
+        }
+
+        // 判据口径核对：IsClear 与 Distance 在真实相交位姿下是否一致。
+        if (args.Length > 0 && args[0] == "guard-probe")
+        {
+            GuardProbeDiag.Run();
+            return 0;
+        }
+
+        // 工作台出口 → 货架的真实路径形态（单向流开/关对比）。
+        if (args.Length > 0 && args[0] == "flow-diag")
+        {
+            PathShapeDiag.Run();
+            return 0;
+        }
+
+        // UI 等价场景诊断：36×24 货架仓 + 单向流 + 五阶段工作流。
+        // 用法：ui-diag [秒数] [车数] [种子] [oneway:0|1]
         if (args.Length > 0 && args[0] == "ui-diag")
         {
             var seconds = args.Length > 1 && int.TryParse(args[1], out var s) ? s : 120;
             var count = args.Length > 2 && int.TryParse(args[2], out var c) ? c : 2;
             var seed = args.Length > 3 && int.TryParse(args[3], out var sd) ? sd : 7;
-            UiLikeDiag.Run(seconds, count, seed);
+            var oneWay = args.Length <= 4 || args[4] != "0";
+            UiLikeDiag.Run(seconds, count, seed, oneWay);
             return 0;
         }
 

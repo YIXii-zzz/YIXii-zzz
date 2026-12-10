@@ -70,6 +70,18 @@ public sealed class TrafficMetrics
     /// </summary>
     private readonly Dictionary<int, long> _trafficStoppedSteps = new();
 
+    /// <summary>记录各车上一步是否处于交通停滞状态，用于边沿检测统计冲突等待发生次数。</summary>
+    private readonly Dictionary<int, bool> _wasTrafficStopped = new();
+
+    /// <summary>
+    /// 全队因交通管制被迫完全停滞（进入零速且被压住状态）的事件发生总次数。
+    /// <para>
+    /// <b>统计口径：</b>只有当车因交通冲突/管制从非停滞变为完全停滞时计 1 次，
+    /// 连续停滞不重复计数，任务到达终点后的正常停驻与原地旋转不计入。
+    /// </para>
+    /// </summary>
+    public int ConflictWaitEpisodesTotal { get; private set; }
+
     /// <summary>
     /// 各车停让原因直方图（原因文本 → 步数），<b>只统计真正零速的步</b>。
     /// <para>
@@ -207,6 +219,7 @@ public sealed class TrafficMetrics
         RetreatCount = 0;
         RescueCount = 0;
         ArbitrationCount = 0;
+        ConflictWaitEpisodesTotal = 0;
         BlockedRobotsThisStep = 0;
         _completedTaskSeconds = 0;
         _completedTaskTotal = 0;
@@ -214,6 +227,7 @@ public sealed class TrafficMetrics
         _blockedSteps.Clear();
         _movingSteps.Clear();
         _trafficStoppedSteps.Clear();
+        _wasTrafficStopped.Clear();
         _blockedReasons.Clear();
         _idleReasons.Clear();
         _grantWaitVictimByBlocker.Clear();
@@ -251,6 +265,7 @@ public sealed class TrafficMetrics
 
         if (robot.IsStopped)
         {
+            _wasTrafficStopped[id] = false;
             return;
         }
 
@@ -265,14 +280,22 @@ public sealed class TrafficMetrics
         if (robot.CurrentSpeed > 1e-6)
         {
             _movingSteps[id] = Get(_movingSteps, id) + 1;
+            _wasTrafficStopped[id] = false;
         }
         else if (blocked)
         {
             _trafficStoppedSteps[id] = Get(_trafficStoppedSteps, id) + 1;
             CountReason(agent.LastReason);
+
+            if (!_wasTrafficStopped.TryGetValue(id, out var was) || !was)
+            {
+                _wasTrafficStopped[id] = true;
+                ConflictWaitEpisodesTotal++;
+            }
         }
         else
         {
+            _wasTrafficStopped[id] = false;
             _nonTrafficIdleSteps[id] = Get(_nonTrafficIdleSteps, id) + 1;
 
             if (!robot.IsRotatingNow)
@@ -611,6 +634,9 @@ public sealed class TrafficMetrics
 
     /// <summary>全队累计「零速且被压住」步数。</summary>
     public long TrafficStoppedStepsTotal => _trafficStoppedSteps.Values.Sum();
+
+    /// <summary>全队累计交通停滞等待总时间（秒）。</summary>
+    public double TrafficStoppedSecondsTotal => TrafficStoppedStepsTotal * StepSecondsInternal;
 
     private void CountReason(string? reason)
     {

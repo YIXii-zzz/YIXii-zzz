@@ -91,6 +91,12 @@ internal static class Palette
     /// <summary>工作台内凹操作台面填充色（明亮天蓝，Alpha 0x80）。</summary>
     public static readonly SKColor WorkstationTop = new(0x29, 0xB6, 0xF6, 0x80);
 
+    /// <summary>休息区/等待泊位底色（沉稳森林绿半透明）。</summary>
+    public static readonly SKColor ParkingFill = new(0x1B, 0x5E, 0x20, 0x40);
+
+    /// <summary>休息区/等待泊位边框色（祖母绿）。</summary>
+    public static readonly SKColor ParkingEdge = new(0x2E, 0x7D, 0x32, 0x90);
+
     /// <summary>长条立体货架填充色（深蓝灰工业钢构色）。</summary>
     public static readonly SKColor Shelf = new(0x33, 0x41, 0x55);
 

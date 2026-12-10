@@ -61,6 +61,22 @@ public static class TrafficFlowRules
             return true;
         }
 
+        // 工位出口驶离豁免（打破北上单向抽水机）：
+        // 左侧工位出口格 (1, 3/9/15/21) 均位于奇数列与奇数行。若按常规单向流，向东非法、向南非法，
+        // 所有出站小车被迫全量向北抽送到 Row 1~2 顶部走廊。
+        // 豁免左侧工位出口及其正前方广场格 (Col 1~5) 向东直行（dc > 0），允许刚出站的小车直接向东贯穿站前空地切入货架通道，实现全图南北均匀分流！
+        if (from.Column >= 1 && from.Column < 6 && (from.Row is 3 or 9 or 15 or 21) && to.Column == from.Column + 1 && to.Row == from.Row)
+        {
+            return true;
+        }
+
+        // 右侧工位出口驶离豁免：
+        // 右侧工位 (35, 3/9/15/21) 紧贴右墙，出站向西直行进入通道 (Col 34 -> Col 30~33)
+        if (from.Column > 30 && from.Column <= 35 && (from.Row is 3 or 9 or 15 or 21) && to.Column == from.Column - 1 && to.Row == from.Row)
+        {
+            return true;
+        }
+
         // 终点直接进站豁免：无论终点在哪一行哪一列，最后一格都允许开入
         if (goal.HasValue && to == goal.Value)
         {

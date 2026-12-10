@@ -1,7 +1,8 @@
 # RCS · 快递分拣机器人控制系统（栅格仿真）
 
-基于真实业务需求的机器人控制仿真：30×30 栅格仓库（每格 0.55 m），机器人有真实车体
-（486×380 mm）、加速/匀速/制动三段运动、停车才能转弯、占地碰撞检测与安全制动。
+基于真实业务需求的机器人控制仿真：默认 36×24 仓储地图（每格 0.55 m，含 4 个靠墙工作台），
+也可载入 30×30 等通用地图；机器人有真实车体（486×380 mm）、加速/匀速/制动三段运动、
+停车才能转弯、占地碰撞检测与安全制动。
 键盘手动驾驶与自动寻路走**同一条**运动安全链路。
 
 > 接手本项目：先读本文件的「架构总览」与「线程模型」，再按「阅读顺序」进入代码。
@@ -18,15 +19,18 @@ RCS.slnx
 ├─ src/Rcs.Core            核心库（net10.0，无 UI 依赖，可无窗口测试）
 ├─ Rcs.UI                  WinForms 应用（net10.0-windows，SkiaSharp 渲染）
 └─ Rcs.Tests/
-   ├─ Unit                 xUnit 单元测试（233 条，运动学/寻路/安全/回归）
+   ├─ Unit                 xUnit 单元测试（约 350 条，运动学/寻路/安全/交通/任务/回归）
    ├─ Checks               命令行断言：驾驶手感/寻路/目的地/引擎线程隔离
    ├─ RenderChecks         命令行断言：离屏渲染像素级校验 + 截图导出
    ├─ Bench                寻路基准：扩展数/耗时/最优性对照
    ├─ Checks.Shared        三个检查项目共用的断言库（Check）
-   └─ UiProbe              进程内 UI 行为探针（反射驱动真实窗体，验证运行条/视图）
+   ├─ UiProbe              进程内 UI 行为探针（反射驱动真实窗体，验证运行条/视图）
+   ├─ FleetProbe           车队装配探针（装配口径与引擎/协调器一致性）
+   └─ TrafficProbe         交通离线实验探针（基线/死锁/契约/影子授权；未登记进 slnx）
 ```
 
 > 测试工程的 csproj 文件名保留旧名（如 `Rcs.Core.Tests.csproj`），以兼容离线 NuGet 还原。
+> `Rcs.Tests/TrafficProbe` 存在于磁盘但未登记进 `RCS.slnx`，需单独 `dotnet run --project` 启动。
 
 构建与验证（仓库根目录；本机 NuGet 离线，统一 `--no-restore`，还原走本地缓存源）：
 
@@ -56,12 +60,15 @@ dotnet run --project Rcs.UI --no-build                                # 启动�
         ┌───────────────▼────────────────────────────┐
         │  Rcs.Core                                   │
         │  Simulation（统一仿真线程：SimulationEngine） │
+        │  Traffic（多机协调：预约/死锁/路口/段授权）    │
+        │  Tasks（任务派发策略：ITaskSource）           │
         │  Robots（执行中枢：IRobot/Robot/Fleet/快照）   │
         │    ├─ Navigation（决策：目的地/净空判定）      │
         │    ├─ Motion（安全：请求→裁决→碰撞检测）       │
         │    ├─ Pathfinding（几何版 + 时间版寻路）       │
         │    ├─ Input（驾驶意图状态机）                 │
-        │    └─ Grid（栅格/坐标/障碍地图）→ Geometry     │
+        │    └─ Grid（栅格/坐标/障碍地图/工作台布局）    │
+        │  Persistence（地图文件读写） Diagnostics（黑匣子）│
         └────────────────────────────────────────────┘
 ```
 
@@ -77,6 +84,11 @@ dotnet run --project Rcs.UI --no-build                                # 启动�
 | Navigation | `Navigation/DestinationRequest.cs` | 目的地合法性 + 通行能力判定 | `DestinationPlanner`, `ClearancePolicy` |
 | Robots | `Robots/IRobot.cs` | 统一契约 + 状态机 + 编队 + 运动学 | `IRobot`, `Robot`, `RobotFleet`, `RobotSnapshot`, `RobotPhysicalSpec` |
 | Simulation | `Simulation/SimulationEngine.cs` | 统一仿真线程：启停/暂停/单步/多车注册 | `SimulationEngine` |
+| Tasks | `Tasks/ITaskSource.cs` | 任务派发策略：「下一步去哪」，与交通裁决解耦 | `ITaskSource`, `TaskDispatchContext`, `WarehouseRoamTaskSource`, `ShelfTopology` |
+| Traffic | `Traffic/FootprintGeometry.cs` | 多机协调：预约/死锁/路口/资源/段授权/度量 | `TrafficCoordinator`, `TrafficAgent`, `TrafficMetrics`, `SpaceTimeTable`, `DeadlockDetector` |
+| Persistence | `Persistence/MapDocument.cs` | 地图文件读写（尺寸 + 障碍坐标） | `MapDocument`, `MapFile` |
+| Diagnostics | `Diagnostics/RuntimeLogRecorder.cs` | 3000 帧环形缓冲运行黑匣子 | `RuntimeLogRecorder`, `ExecutionLogDocument` |
+| Production | `Production/ProductionCycleSource.cs` | 产能统计（全队合计任务/分钟，排除人工干预） | `ProductionTracker`, `ProductionSnapshot`, `WindowedTally`, `ProductionHistogram` |
 
 ### 应用层一览
 
@@ -128,9 +140,32 @@ dotnet run --project Rcs.UI --no-build                                # 启动�
 - `SceneContext.Robots` 本就是快照**列表**，`RobotRenderer` 已按列表逐台绘制并支持高亮指定 Id——
   渲染层天然支持多机，无需改动。
 - 寻路契约 `IPathfinder` / `IOrientedPathfinder` 与算法实现解耦，新增算法只需实现接口。
+- **任务派发契约 `ITaskSource`**：派题（去哪）与交通裁决（能不能走）已分家。
+  `TrafficCoordinator.TaskSource` 可整体替换——接入分拣格口投递、订单驱动派题或
+  货架回流策略时只需提供新的 `ITaskSource`，不必改协调器。
 
-> 当前界面只有一台机器人（课题要求）。多机器人**调度业务**尚未实现，以上只是架构准备。
-> V3 新增的 Traffic/Tasks/Statistics/Persistence/Identification 模块属新功能，本次未创建。
+### 多机与仓储业务现状
+
+- 多机调度**已实现**：`TrafficCoordinator` 负责预约、死锁仲裁、路口租约、段授权与度量；
+  UI 支持最多 80 台（`MainForm.MaxRobotCount`），可增删单台、单机启停。
+- 仓储随机派题**已实现**：36×24 仓储地图上执行五阶段动线
+  「驶出工位 → 去货架取货 → 回下方入口 → 沿墙下移到正下方 → 进工位中心放货」。
+- 任务已实体化：`TrafficAgent.CurrentTask` 是 `WarehouseTask`（编号/类型/目标格/工位/起点），
+  `Goal` 仍是目标格唯一真源。
+- **尚未实现**：分拣格口与订单模型、货架空/满状态、货架回库、取放货动作确认。
+  目前是「取货—送货运几何循环」：到达货架旁即视为取货，到工位中心即视为放货。
+  派题失败时的「任务不丢失、下一步重试」已是回流的雏形（`TaskAssignRetries`）。
+
+### 产能统计（Production）
+
+- **口径**：全队合计「每分钟完成多少个任务」，分母是**仿真时间**而非墙钟——
+  同一份代码在不同负载的机器上跑，墙钟产能会差好几倍，仿真产能可复现。
+- **排除人工**：人工点地图走显式导航分支，不产生周期事件，天然不计入。
+- **两种来源、一套统计**：业务单据（WES 工单，Server 侧）与仿真循环（UI 侧五阶段一圈）
+  各占一档，`ProductionSnapshot.DominantSource` 标注来源，UI 显示时带「业务/仿真」后缀。
+- **实时读出**：`GET /api/v1/metrics/production`（Server）返回 rpm、平均/中位/p90 周期、
+  样本数与加速比；UI 右侧「产能」行显示同样口径。
+- **成本**：周期事件 O(1) 数组自增；快照按需生成；仿真热路径每步只多一次 double 加法。
 
 ---
 
@@ -139,10 +174,12 @@ dotnet run --project Rcs.UI --no-build                                # 启动�
 1. `Grid/GridPrimitives.cs` + `GridCellGeometry.cs` —— 先懂坐标约定（格心基准、Floor 取整）。
 2. `Robots/IRobot.cs` —— 统一契约，建立「机器人能做什么」的全景。
 3. `Simulation/SimulationEngine.cs` —— 统一仿真线程如何按 dt 推进多车、启停与单步握手。
-4. `Robots/Robot.cs` —— 类注释有「阅读导航」；它刻意不拆（共享一把锁与一组字段），按导航顺序看。
-5. `Motion/MotionRequest.cs` → `SafetyController.cs` —— 理解「请求≠放行」的安全链路。
-6. `Pathfinding/IPathfinder.cs` → `TravelCostModel.cs` —— 几何版与时间版寻路的差异。
-7. `Rcs.UI/Forms/MainForm.cs` —— 组合根如何把上述模块装配成可交互界面。
+4. `Tasks/ITaskSource.cs` —— 任务派发契约；再看 `WarehouseRoamTaskSource.cs` 的五阶段动线。
+5. `Traffic/TrafficCoordinator.cs`（先读类注释的五项检查）—— 多机如何共享格与路口。
+6. `Robots/Robot.cs` —— 类注释有「阅读导航」；它刻意不拆（共享一把锁与一组字段），按导航顺序看。
+7. `Motion/MotionRequest.cs` → `SafetyController.cs` —— 理解「请求≠放行」的安全链路。
+8. `Pathfinding/IPathfinder.cs` → `TravelCostModel.cs` —— 几何版与时间版寻路的差异。
+9. `Rcs.UI/Forms/MainForm.cs` —— 组合根如何把上述模块装配成可交互界面。
 
 ---
 

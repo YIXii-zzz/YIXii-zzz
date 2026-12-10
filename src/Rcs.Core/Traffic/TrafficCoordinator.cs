@@ -1,7 +1,9 @@
 using System.Drawing;
 using Rcs.Core.Grid;
 using Rcs.Core.Pathfinding;
+using Rcs.Core.Production;
 using Rcs.Core.Robots;
+using Rcs.Core.Tasks;
 
 namespace Rcs.Core.Traffic;
 
@@ -39,6 +41,77 @@ public sealed class TrafficCoordinator
     private readonly SpaceTimeTable _spaceTime = new();
     private readonly object _sync = new();
     private readonly Random _random;
+
+    /// <summary>
+    /// 派题策略（「下一步去哪」）。默认是有货架语义时走五阶段动线、否则纯随机的实现。
+    /// <para>
+    /// <b>为什么可替换：</b>任务派发与交通裁决是两件事。抽成接口后，接入分拣格口投递
+    /// 或订单驱动派题只需换一个 <see cref="ITaskSource"/>，不必再改这个五千行的协调器。
+    /// </para>
+    /// </summary>
+    public ITaskSource TaskSource
+    {
+        get => _taskSource;
+        set
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            lock (_sync)
+            {
+                _taskSource = value;
+                AttachProductionSink(_taskSource);
+            }
+        }
+    }
+
+    private ITaskSource _taskSource;
+
+    private void AttachProductionSink(ITaskSource source)
+    {
+        if (source is IProductionSource ps)
+        {
+            ps.ProductionSink = new CompositeProductionSink(_productionTracker, () => _productionSink);
+        }
+    }
+
+    private sealed class CompositeProductionSink(ProductionTracker internalTracker, Func<IProductionSink?> getExternalSink) : IProductionSink
+    {
+        public void OnCycleCompleted(in ProductionEvent @event)
+        {
+            internalTracker.OnCycleCompleted(@event);
+            getExternalSink()?.OnCycleCompleted(@event);
+        }
+    }
+
+    /// <summary>
+    /// 产能统计接收端（可选）。为 null 时不统计，行为与不带产能时完全一致。
+    /// <para>
+    /// 只在「回程交付到工位中心格」这一处埋点，且每次埋点只做一次数组自增，
+    /// 不参与任何调度决策，因此不会影响派题与限速结果。
+    /// </para>
+    /// </summary>
+    private IProductionSink? _productionSink;
+
+    /// <summary>产能统计接收端；设置后开始接收仿真口径的周期完成事件。</summary>
+    public IProductionSink? ProductionSink
+    {
+        get => _productionSink;
+        set
+        {
+            lock (_sync)
+            {
+                _productionSink = value;
+            }
+        }
+    }
+
+    /// <summary>内部产能统计器：UI 与 Server 都可直接读它的快照。</summary>
+    private readonly ProductionTracker _productionTracker = new();
+
+    /// <summary>
+    /// 产能统计器（只读入口）。埋点由 <see cref="ProductionSink"/> 决定；
+    /// 若未设置外部接收端，这里仍会累计仿真口径事件（供 UI 直接读取）。
+    /// </summary>
+    public ProductionTracker Production => _productionTracker;
 
     /// <summary>
     /// 拥堵记忆：格 → 近期被争抢次数（指数衰减）。反复拥堵的格在绕路重规划
@@ -87,14 +160,14 @@ public sealed class TrafficCoordinator
     /// </summary>
     private const double BroadPhaseSlackMeters = 0.5;
 
-    /// <summary>互等死锁判定阈值（步）：双方都被对方压住超过这么久即仲裁。</summary>
-    private const int DeadlockSteps = 150;
+    /// <summary>互等死锁判定阈值（步）：双方都被对方压住超过这么久即仲裁。实测最优黄金分割点 50 步 = 0.5 秒（既无原地发呆卡滞，又杜绝频繁误触发）</summary>
+    private const int DeadlockSteps = 50;
 
-    /// <summary>饥饿阈值（步）：单车连续等待超过这么久强制仲裁让路。</summary>
-    private const int StarvationSteps = 600;
+    /// <summary>饥饿阈值（步）：单车连续等待超过这么久强制仲裁让路。300 步 = 3.0 秒</summary>
+    private const int StarvationSteps = 300;
 
-    /// <summary>让行冷却（步）：仲裁失败者停让这么久，把路权交给对方。</summary>
-    private const int YieldSteps = 120;
+    /// <summary>让行冷却（步）：仲裁失败者停让这么久，把路权交给对方。60 步 = 0.6 秒，给避让车充分解散窗口</summary>
+    private const int YieldSteps = 60;
 
     /// <summary>
     /// 对向错车让行的<b>安全上限</b>（步）：让行方每步重新判定「对车是否还在我车头前方」，
@@ -260,6 +333,11 @@ public sealed class TrafficCoordinator
         _grid = grid;
         _map = map;
         _random = seed is { } s ? new Random(s) : new Random();
+        // 派题策略复用同一随机源：这样即使派题逻辑搬进 Tasks 模块，
+        // 固定种子下的派题序列仍与重构前逐位一致（TaskModuleTests 钉住该不变量）。
+        _taskSource = new WarehouseRoamTaskSource(grid, map, _random);
+        AttachProductionSink(_taskSource);
+        _taskPeerView = new TaskPeerView(_agents);
         _occupancy = new PhysicalOccupancy(grid);
         _resourceManager = new TrafficResourceManager(grid);
         if (map is not null)
@@ -291,6 +369,24 @@ public sealed class TrafficCoordinator
 
     /// <summary>拥堵记忆快照（格 → 近期争抢权重，指数衰减）；供 UI/诊断。</summary>
     public IReadOnlyDictionary<GridPoint, double> Congestion => _congestion;
+
+    /// <summary>
+    /// 仿真累加时间（秒）。由 <see cref="Step"/> 每步累加，<b>不受</b>
+    /// <see cref="MetricsEnabled"/> 影响。
+    /// <para>
+    /// <b>为什么单独维护：</b>产能的分母必须是仿真时间而非墙钟——同一份代码在
+    /// 不同负载的机器上跑，墙钟产能会差好几倍，而仿真产能可复现。
+    /// <see cref="TrafficMetrics.SimSeconds"/> 由 <c>EndStep</c> 累加，
+    /// 而 EndStep 被度量开关括住，关掉度量后时间就停止增长，不能作分母。
+    /// </para>
+    /// </summary>
+    public double SimSeconds { get; private set; }
+
+    /// <summary>墙钟基准（首次调用时建立），用于产能加速比诊断。</summary>
+    private readonly System.Diagnostics.Stopwatch _wallClock = System.Diagnostics.Stopwatch.StartNew();
+
+    /// <summary>当前墙钟秒数（自协调器创建起单调递增）。</summary>
+    private double NowWallSeconds() => _wallClock.Elapsed.TotalSeconds;
 
     /// <summary>
     /// 效率度量（只读统计，不参与任何决策）。
@@ -431,7 +527,18 @@ public sealed class TrafficCoordinator
                 agent.ConsecutiveReplans = 0;
                 agent.ReplanCooldownSteps = int.MaxValue;
                 agent.LastReason = null;
+
+                // 任务现场一并丢弃：停止 = 结束本次运行，回购任务不该跨运行残留。
+                agent.CurrentTask = null;
+                agent.TaskSerial = 0;
+                agent.TaskAssignRetries = 0;
+                agent.CycleStartedAtSimSeconds = null;
             }
+
+            // 产能统计同步归零。
+            // 注意不能把 SimSeconds 归零：那是引擎时间轴，与协调器复位无关；
+            // 让统计器重新开始计时即可（它会以复位后的第一次 Tick 为起点）。
+            _productionTracker.Reset();
         }
     }
 
@@ -448,6 +555,36 @@ public sealed class TrafficCoordinator
     {
         lock (_sync)
         {
+            // 仿真时间累加必须在任何提前返回之前：即使空车队，时钟也要走。
+            // 为什么不能用 TrafficMetrics.SimSeconds：它由 EndStep 累加，而 EndStep
+            // 被 MetricsEnabled 开关括住——关掉度量后时间会停止增长，产能分母会变成 0。
+            if (dt > 0)
+            {
+                SimSeconds += dt;
+
+                var activeCount = 0;
+                for (var i = 0; i < _agents.Count; i++)
+                {
+                    if (!_agents[i].Robot.IsStopped)
+                    {
+                        activeCount++;
+                    }
+                }
+
+                var stoppedSeconds = Metrics.TrafficStoppedSecondsTotal;
+                var conflictWaits = Metrics.ConflictWaitEpisodesTotal;
+                var arbitrations = Metrics.ArbitrationCount;
+
+                _productionTracker.Tick(
+                    SimSeconds,
+                    NowWallSeconds(),
+                    activeRobots: activeCount,
+                    registeredRobots: _agents.Count,
+                    trafficStoppedSeconds: stoppedSeconds,
+                    conflictWaitCount: conflictWaits,
+                    arbitrationCount: arbitrations);
+            }
+
             if (_agents.Count == 0)
             {
                 return;
@@ -606,10 +743,12 @@ public sealed class TrafficCoordinator
             // 提交重规划：在限速写入之后、Advance 之前执行，新路径下一步生效。
             // 【双方冲突单方重规划】两车路径冲突时，仅需一方（低优先级让步方）换路绕行，
             // 胜出方保持原计划路径，杜绝双方同时重规划导致路径在别处再次冲突。
+            // 【自转原子性保护】正在原地自转中的车辆（IsRotatingNow）绝对禁止重规划打断，
+            // 必须保证其车头在格心处完整对齐正交方向，从源头上阻断半吊子斜角产生。
             var replanCandidates = new List<TrafficAgent>();
             foreach (var agent in snapshot)
             {
-                if (!agent.Robot.IsStopped && agent.Robot.TrafficReplanRequested)
+                if (!agent.Robot.IsStopped && !agent.Robot.IsRotatingNow && agent.Robot.TrafficReplanRequested)
                 {
                     replanCandidates.Add(agent);
                 }
@@ -670,12 +809,25 @@ public sealed class TrafficCoordinator
                 }
             }
 
-            foreach (var agent in snapshot)
+            // 【全局单帧重规划限流配额：单步严格最多允许 1 台车重规划，彻底终结全员并发闪烁风暴】
+            // 无论全场有多少台车同时申请重规划，单帧内严格只放行 1 台优先级最低（最急需让步）且等待最久的车。
+            // 其余车辆保持原计划原地停等，下一帧再行评估。
+            // 这一限制从物理上杜绝了多车并发换道引发的全局路径同时闪烁，也消除了时空预测相互踩踏的动态震荡。
+            var pendingReplaners = snapshot
+                .Where(a => !a.Robot.IsStopped && !a.Robot.IsRotatingNow && a.Robot.TrafficReplanRequested)
+                .OrderBy(a => PriorityCalculator.Score(PriorityInputOf(a)))
+                .ThenByDescending(a => a.WaitSteps)
+                .ToList();
+
+            if (pendingReplaners.Count > 0)
             {
-                if (!agent.Robot.IsStopped && agent.Robot.TrafficReplanRequested)
+                var primaryReplaner = pendingReplaners[0];
+                primaryReplaner.Robot.SetTrafficReplanRequested(false);
+                ReplanAround(primaryReplaner);
+
+                for (var k = 1; k < pendingReplaners.Count; k++)
                 {
-                    agent.Robot.SetTrafficReplanRequested(false);
-                    ReplanAround(agent);
+                    pendingReplaners[k].Robot.SetTrafficReplanRequested(false);
                 }
             }
 
@@ -998,7 +1150,12 @@ public sealed class TrafficCoordinator
 
             // 让行后退或避让后断掉路径的车：若 Goal 存在且尚未 Arrived，必须同目标重导航恢复行进！
             // 否则车停在原地因为 NavigationDestination 为 null 导致永远无法到达 Goal。
-            if (agent.Goal is { } pendingGoal && !agent.Robot.Arrived && agent.Robot.NavigationDestination is null)
+            // <b>排除「目标即脚下格」</b>：那种目标没有任何可走的路，重导航只会造出
+            // 零长度路径并让本车卡在下面的 continue 里无法接新题；交给正常派题流程处理。
+            if (agent.Goal is { } pendingGoal
+                && !agent.Robot.Arrived
+                && agent.Robot.NavigationDestination is null
+                && pendingGoal != agent.Robot.CurrentCell)
             {
                 var resumeResult = agent.Robot.NavigateTo(pendingGoal);
                 if (resumeResult.Found)
@@ -1011,12 +1168,19 @@ public sealed class TrafficCoordinator
             // 显式任务同步：机器人有未完成的导航目的地而 Goal 未登记（或与登记
             // 不一致，如运行途中改道）时，以机器人真源为准。只登记不导航——
             // 路径已由 NavigateTo/NavigateAlong 建立，这里再导航一次会重置弧长。
-            if (agent.Robot.NavigationDestination is { } explicitGoal && !agent.Robot.Arrived)
+            // <b>排除「目的地即脚下格」</b>：该目的地已达成，不得在此 continue 掉派题机会。
+            if (agent.Robot.NavigationDestination is { } explicitGoal
+                && !agent.Robot.Arrived
+                && explicitGoal != agent.Robot.CurrentCell)
             {
                 if (agent.Goal != explicitGoal)
                 {
                     agent.Goal = explicitGoal;
                     agent.WaitSteps = 0;
+
+                    // 显式任务（用户点地图/按钮）不是派题策略产生的，清掉任务实体，
+                    // 避免界面把上一条随机任务当成当前任务展示。
+                    agent.CurrentTask = null;
                 }
 
                 continue;
@@ -1042,233 +1206,128 @@ public sealed class TrafficCoordinator
             }
 
             var current = agent.Robot.CurrentCell;
-            var goal = PickNextWorkflowGoal(agent, current);
-            if (goal is null)
+
+            // 派题交给策略（Tasks 模块）。同伴状态是活视图而非快照：
+            // 同一轮循环里先派题的车已更新工位绑定，后派题的车必须立刻看得到——
+            // 这与抽取前直接遍历 _agents 的语义完全一致。
+            var dispatch = _taskSource.TryAssign(BuildTaskContext(agent, current));
+
+            // 工位绑定的写回是<b>无条件</b>的：抽取前即使派不出目标（goal 为 null），
+            // 也已经把本轮工位写进了车状态。少写这一笔会让状态机与旧实现分岔。
+            agent.AssignedWorkstationId = dispatch.WorkstationId;
+
+            if (dispatch.Goal is not { } goal)
             {
+                // 回流：派不出可达目标时任务不丢失，本车原地等待，下一步重试。
+                agent.TaskAssignRetries++;
                 continue;
             }
 
-            var result = agent.Robot.NavigateTo(goal.Value);
+            var result = agent.Robot.NavigateTo(goal);
             if (result.Found)
             {
                 agent.Goal = goal;
                 agent.WaitSteps = 0;
 
-                // 推进工作流阶段（0 驶出工位 → 1 去货架 → 2 回下方入口
-                // → 3 沿墙下移到正下方 → 4 纵向进中心放货）。
-                //
-                // 【为什么是 5 段而不是 4 段】第 3 段（沿墙下移）专门用于把回程
-                // 从「驶出格」上挪开。实测 A* 从下方入口直接去中心会走
-                // (1,4) → (1,3) → (0,3)，恰好穿过出站车的起点 (1,3)；
-                // 插入「正下方 (0,4)」这一站后路径变成 (1,4) → (0,4) → (0,3)，
-                // 沿墙纵向进站，与出站车流彻底分离。
-                agent.WorkflowPhase = (agent.WorkflowPhase + 1) % 5;
+                agent.CurrentTask = new WarehouseTask(
+                    ++agent.TaskSerial,
+                    dispatch.Kind,
+                    goal,
+                    dispatch.WorkstationId,
+                    current,
+                    // 回流痕迹：本条任务尝试了几次（含此前派不出的次数）才落地。
+                    Attempt: agent.TaskAssignRetries,
+                    // 业务单据号：有值说明是外部系统下发的真活，无值说明是仿真循环。
+                    ExternalTaskId: dispatch.ExternalTaskId);
+                agent.TaskAssignRetries = 0;
+
+                // 推进工作流阶段（0 驶出工位 → 1 去货架 → 2 直达工位正下方格 → 3 向北驶入中心放货）。
+                agent.WorkflowPhase = (agent.WorkflowPhase + 1) % 4;
 
                 if (MetricsEnabled)
                 {
                     Metrics.OnTaskDispatched(agent.Robot.Id);
                 }
             }
+            else
+            {
+                // 寻路失败：若这条题携带业务单据号，必须让任务源把单据放回队列。
+                // 否则单据已出队、又没进入执行，在 pending/active/completed 三处都查不到——
+                // 等于凭空消失，产能统计会系统性偏低（既有缺陷，此处修正）。
+                //
+                // 【为什么按能力而不是按具体类型判断】此前这里写死 HttpQueueTaskSource，
+                // 换用 WesWorkflowTaskSource（含五阶段动线 + WES 工单）后该分支不再生效：
+                // 单据悬在 active 里，任务源每帧原样返回同一个不可达目标，寻路每帧再失败一次，
+                // 这台车从此永远接不到新单——界面表现就是「某台车一直停在原地、队列越堆越长」。
+                // 改成「谁声明自己能回收就交给谁」，新增任务源只要实现该接口即自动生效。
+                if (dispatch.ExternalTaskId is not null && _taskSource is IFailedTaskReclaimer reclaimer)
+                {
+                    reclaimer.RequeueFailedTask(agent.Robot.Id);
+                }
+            }
         }
     }
 
     /// <summary>
-    /// 仓储取放货真实工作流状态机（五阶段循环）：
-    /// 0. 驶出工位：从工作台正中心<b>直行</b>开到正前方的 <see cref="WorkstationZone.ExitCell"/>；
-    /// 1. 去货架：随机挑选一个贴着货架的作业格（每次与上次不同）；
-    /// 2. 回车：先行进到工作台下方入口缓冲格（模拟沿墙回到工位侧）；
-    /// 3. 沿墙下移：到工作台<b>正下方</b>的贴墙格，避开驶出格；
-    /// 4. 放货：从正下方纵向进工作台中心，放货后转回阶段 0。
+    /// 组装派题上下文。
     /// <para>
-    /// <b>为什么必须单列「驶出工位」阶段：</b>工位内部空间只够直进直出，
-    /// 若从中心直接派一个远处的随机目标，寻路会在工位内立刻转向，
-    /// 而工位两边是墙面与货架，车要么转不动要么把格扫穿。
-    /// 先直行出到通道口再派题，才是真实的叉车作业动线。
+    /// <b>同伴状态是活视图，不是快照。</b>抽取前 <c>IsWorkstationClaimedByOther</c>
+    /// 直接遍历 <c>_agents</c>，因此同一轮派题里「先派的车已更新工位绑定、后派的车立刻看得到」
+    /// 这个语义必须原样保留：如果退化成循环开始时的一次性快照，派题序列就会分岔。
+    /// 用活视图也避免了每次派题都复制一遍车队状态（80 台时是 O(N²) 次无谓写入）。
     /// </para>
+    /// </summary>
+    private TaskDispatchContext BuildTaskContext(TrafficAgent agent, GridPoint current)
+    {
+        return new TaskDispatchContext(
+            agent.Robot.Id,
+            current,
+            agent.WorkflowPhase,
+            agent.LastGoal,
+            agent.PrevGoal,
+            agent.AssignedWorkstationId,
+            _taskPeerView,
+            SimSeconds);
+    }
+
+    /// <summary>车队状态的只读活视图（协调器构造时创建一次，随 <see cref="_agents"/> 实时变化）。</summary>
+    private readonly TaskPeerView _taskPeerView;
+
+    /// <summary>
+    /// 把 <c>List&lt;TrafficAgent&gt;</c> 投影成 <see cref="TaskPeerState"/> 只读序列。
     /// <para>
-    /// <b>为什么要单列「沿墙下移」阶段（而不是从下方入口直接进中心）：</b>
-    /// 那是回程与出程共用的唯一通道格 <see cref="WorkstationZone.ExitCell"/>。
-    /// 一台车要进、一台车要出，单格通道无法错车，必然互相顶死。
-    /// 拆成「外侧下移 + 纵向进站」后，回程完全不碰驶出格。
+    /// 有意做成「按索引即时投影」而不是复制：派题是每步一次的热路径，
+    /// 复制车队状态会把单步成本从 O(车数) 抬到 O(车数²)，而这正是要让位给交通裁决的开销。
     /// </para>
     /// </summary>
-    private GridPoint? PickNextWorkflowGoal(TrafficAgent agent, GridPoint current)
+    private sealed class TaskPeerView : IReadOnlyList<TaskPeerState>
     {
-        // 判定当前地图是否配置了工作台工位结构（要求列数 36 行数 24 且包含真实工作台工位特征）
-        var isWarehouseShelfMap = _grid.Columns == 36 && _grid.Rows == 24
-            && WarehouseLayout.Workstations.Length > 0;
+        private readonly List<TrafficAgent> _agents;
 
-        if (!isWarehouseShelfMap)
+        public TaskPeerView(List<TrafficAgent> agents) => _agents = agents;
+
+        public int Count => _agents.Count;
+
+        public TaskPeerState this[int index]
         {
-            // 普通测试地图与通用场景保持标准随机派题
-            return PickRandomGoal(current, agent.LastGoal, agent.PrevGoal);
+            get
+            {
+                var agent = _agents[index];
+                return new TaskPeerState(agent.Robot.Id, agent.WorkflowPhase, agent.AssignedWorkstationId);
+            }
         }
 
-        // 确定该车本轮作业的工作台：
-        // ① 当前身处某个工作台范围（例如刚在某工位出生、或刚进站放货）：
-        //    必须严格以当前实际身处的工作台为准！出生在工位 2 就从工位 2 门口出发，绝不跨区跑到工位 1 去！
-        // ② 阶段 2（刚在货架完成作业）：动态挑选离当前作业位置距离最近的工作台，就近放货交付；
-        // ③ 阶段 3、4（回程途中）：沿用本轮已选定绑定的工作台。
-        WorkstationZone ws;
-        if (WarehouseLayout.FindWorkstation(current) is { } currentWs)
+        public IEnumerator<TaskPeerState> GetEnumerator()
         {
-            ws = currentWs;
-            agent.AssignedWorkstationId = ws.Id;
-        }
-        else if (agent.WorkflowPhase == 2)
-        {
-            ws = PickBestReturnWorkstation(current);
-            agent.AssignedWorkstationId = ws.Id;
-        }
-        else
-        {
-            ws = WarehouseLayout.Workstations.FirstOrDefault(w => w.Id == agent.AssignedWorkstationId)
-                ?? PickBestReturnWorkstation(current);
-            agent.AssignedWorkstationId = ws.Id;
+            for (var i = 0; i < _agents.Count; i++)
+            {
+                yield return this[i];
+            }
         }
 
-        switch (agent.WorkflowPhase)
-        {
-            case 1:
-                // 阶段 1：去货架——随机货架旁作业格，且与上次不是同一处
-                var shelfGoal = PickRandomShelfNeighbor(current, agent.LastGoal);
-                if (shelfGoal is not null)
-                {
-                    return shelfGoal;
-                }
-                return PickRandomGoal(current, agent.LastGoal, agent.PrevGoal);
-
-            case 2:
-                // 阶段 2：取完货，先行进到工作台下方一格的走廊位置
-                return ws.BelowEntranceCell;
-
-            case 3:
-                // 阶段 3：沿墙下移到工作台正下方的贴墙格，避开驶出格。
-                return ws.BelowCenterCell;
-
-            case 4:
-                // 阶段 4：从正下方纵向进工作台中心放货
-                return ws.CenterCell;
-
-            case 0:
-            default:
-                // 阶段 0：从工位正中心直行驶出（已在工位外就直接进入去货架）
-                return WarehouseLayout.IsWorkstationCell(current)
-                    ? ws.ExitCell
-                    : (PickRandomShelfNeighbor(current, agent.LastGoal)
-                        ?? PickRandomGoal(current, agent.LastGoal, agent.PrevGoal));
-        }
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
-    /// <summary>
-    /// 随机挑选一个紧邻真实货架且可通行的作业网格（模拟去货架取货），
-    /// 排除当前格与上一次去的货架位置，确保每次去的货架都是随机的。
-    /// </summary>
-    private GridPoint? PickRandomShelfNeighbor(GridPoint current, GridPoint? lastGoal)
-    {
-        if (_map is null)
-        {
-            return PickRandomGoal(current, lastGoal, null);
-        }
-
-        var shelfCandidates = new List<GridPoint>();
-
-        // 货架区域集中在列 5 以右，扫描所有非障碍但四邻域贴着货架的合法格
-        for (var col = 4; col < _grid.Columns; col++)
-        {
-            for (var row = 1; row < _grid.Rows - 1; row++)
-            {
-                var pt = new GridPoint(col, row);
-                if (_map.IsBlocked(pt) || pt == current || pt == lastGoal)
-                {
-                    continue;
-                }
-
-                // 检查其上下左右是否至少有一个是物理货架障碍物
-                var touchesShelf = (row > 0 && _map.IsBlocked(new GridPoint(col, row - 1)))
-                                || (row < _grid.Rows - 1 && _map.IsBlocked(new GridPoint(col, row + 1)))
-                                || (col > 0 && _map.IsBlocked(new GridPoint(col - 1, row)))
-                                || (col < _grid.Columns - 1 && _map.IsBlocked(new GridPoint(col + 1, row)));
-
-                if (touchesShelf)
-                {
-                    shelfCandidates.Add(pt);
-                }
-            }
-        }
-
-        if (shelfCandidates.Count > 0)
-        {
-            for (var attempt = 0; attempt < 32; attempt++)
-            {
-                var chosen = shelfCandidates[_random.Next(shelfCandidates.Count)];
-                // 快速可达性验证
-                var probe = new AStarPathfinder().Search(_map, current, chosen);
-                if (probe.Found && probe.Path.Length > 1)
-                {
-                    return chosen;
-                }
-            }
-        }
-
-        return PickRandomGoal(current, lastGoal, null);
-    }
-
-    /// <summary>
-    /// 完成货架任务后，挑选离当前作业位置距离最近（且尽量空闲）的工作台交付货物。
-    /// 无需死板返回固定工作台或出生点，大幅提升周转效率并减少跨区无效穿行。
-    /// </summary>
-    private WorkstationZone PickBestReturnWorkstation(GridPoint current)
-    {
-        // 按照到工作台回程入口（BelowEntranceCell）的 Manhattan 距离排序
-        // 若距离相同，优先挑选当前未被其他车预定驶入的工作台
-        return WarehouseLayout.Workstations
-            .OrderBy(ws => Math.Abs(ws.BelowEntranceCell.Column - current.Column) + Math.Abs(ws.BelowEntranceCell.Row - current.Row))
-            .ThenBy(ws => IsWorkstationClaimedByOther(ws))
-            .ThenBy(ws => ws.Id)
-            .First();
-    }
-
-    private int IsWorkstationClaimedByOther(WorkstationZone ws)
-    {
-        foreach (var agent in _agents)
-        {
-            if (agent.AssignedWorkstationId == ws.Id && agent.WorkflowPhase is 2 or 3 or 4)
-            {
-                return 1;
-            }
-        }
-
-        return 0;
-    }
-
-    /// <summary>在可通行格里随机选一个可达目标：排除当前/上次/上上次，重试上限 32 次。</summary>
-    private GridPoint? PickRandomGoal(GridPoint current, GridPoint? last, GridPoint? prev)
-    {
-        for (var attempt = 0; attempt < 32; attempt++)
-        {
-            var candidate = new GridPoint(_random.Next(_grid.Columns), _random.Next(_grid.Rows));
-            if (candidate == current || candidate == last || candidate == prev)
-            {
-                continue;
-            }
-
-            if (_map is not null && _map.IsBlocked(candidate))
-            {
-                continue;
-            }
-
-            // 可达性验证：用几何 A* 快速确认（时间版代价高，随机派题不需要最优）。
-            var probe = new AStarPathfinder().Search(
-                _map ?? new GridObstacleMap(_grid.Columns, _grid.Rows), current, candidate);
-            if (probe.Found && probe.Path.Length > 1)
-            {
-                return candidate;
-            }
-        }
-
-        return null;
-    }
 
     /// <summary>
     /// 重建时空预约表：每台车按<b>预测到达时刻</b>把未来若干格预约到自己名下。
@@ -1536,8 +1595,39 @@ public sealed class TrafficCoordinator
                     && (HeldBlocksMotionOf(a, b) || a.ConflictWaitOwnerId == b.Robot.Id && a.ConflictWaitSteps >= DeadlockSteps);
                 var bBlockedByA = b.WaitSteps >= DeadlockSteps
                     && (HeldBlocksMotionOf(b, a) || b.ConflictWaitOwnerId == a.Robot.Id && b.ConflictWaitSteps >= DeadlockSteps);
-                var mutualWait = aBlockedByB || bBlockedByA;
-                var starving = a.WaitSteps >= StarvationSteps || b.WaitSteps >= StarvationSteps;
+
+                // 正交路口/巷口交汇互锁感知：两车朝向正交且剩余路径在前瞻范围内相交，
+                // 且双方（或一侧严重停滞）停速受阻时，视同互等死锁，及时介入仲裁打破僵局
+                var isOrthogonalMeeting = IsOrthogonalCrossing(a.Robot, b.Robot) && WillMeetAtCrossing(a.Robot, b.Robot)
+                    && (a.WaitSteps >= DeadlockSteps || b.WaitSteps >= DeadlockSteps)
+                    && a.Robot.CurrentSpeed <= EffectiveStallSpeedMetersPerSecond
+                    && b.Robot.CurrentSpeed <= EffectiveStallSpeedMetersPerSecond;
+
+                // 单车道相向对顶死锁识别：两车在同一垂直或水平通道内迎面相向（夹角接近 180 度），
+                // 且相距在 3 格之内并均处于停顿受阻状态（例如绿车南行 vs 紫车北行），立即视同互等死锁！
+                var headDiff = Math.Cos(a.Robot.Snapshot.HeadingRadians - b.Robot.Snapshot.HeadingRadians);
+                var isOncomingStandoff = headDiff < -0.8d
+                    && (Math.Abs(a.Robot.CurrentCell.Column - b.Robot.CurrentCell.Column) + Math.Abs(a.Robot.CurrentCell.Row - b.Robot.CurrentCell.Row) <= 3)
+                    && (a.Robot.CurrentCell.Column == b.Robot.CurrentCell.Column || a.Robot.CurrentCell.Row == b.Robot.CurrentCell.Row)
+                    && (a.WaitSteps >= DeadlockSteps || b.WaitSteps >= DeadlockSteps)
+                    && a.Robot.CurrentSpeed <= EffectiveStallSpeedMetersPerSecond
+                    && b.Robot.CurrentSpeed <= EffectiveStallSpeedMetersPerSecond;
+
+                var mutualWait = aBlockedByB || bBlockedByA || isOrthogonalMeeting || isOncomingStandoff;
+
+                // 饥饿仲裁必须严格限定在两车存在真实空间关联（相距 <= 3 格）或存在占路/等路口依赖的前提下！
+                // 严禁单车饥饿导致全场远端毫无关系的正常巡航车辆被无差别拉入仲裁甚至重规划。
+                var distCells = Math.Abs(a.Robot.CurrentCell.Column - b.Robot.CurrentCell.Column)
+                    + Math.Abs(a.Robot.CurrentCell.Row - b.Robot.CurrentCell.Row);
+                var hasInteraction = distCells <= 3
+                    || HeldBlocksMotionOf(a, b)
+                    || HeldBlocksMotionOf(b, a)
+                    || a.ConflictWaitOwnerId == b.Robot.Id
+                    || b.ConflictWaitOwnerId == a.Robot.Id;
+
+                var starving = hasInteraction && (
+                    (a.WaitSteps >= StarvationSteps || a.WaitTenureSteps >= StarvationSteps)
+                    || (b.WaitSteps >= StarvationSteps || b.WaitTenureSteps >= StarvationSteps));
 
                 // 【确定性互等：A 的下一格被 B 占着，且 B 的下一格被 A 占着 —— 立即仲裁】
                 //
@@ -1592,9 +1682,33 @@ public sealed class TrafficCoordinator
                 }
                 else
                 {
-                    yielder = PriorityCalculator.DecideYielder(
-                        a, PriorityInputOf(a), b, PriorityInputOf(b));
-                    winner = ReferenceEquals(yielder, a) ? b : a;
+                    // 优先让步判据：后方具备退让空间的车辆优先让步，身后被他车顶死的绝对不当让步方！
+                    // 彻底解决「绿车身后被蓝车顶死却被迫当让步方、紫车身后空旷却因赢家从不倒车」的死穴
+                    var rearA = HasRearRetreatRoom(a);
+                    var rearB = HasRearRetreatRoom(b);
+
+                    if (rearA != rearB)
+                    {
+                        yielder = rearA ? a : b;
+                        winner = rearA ? b : a;
+                    }
+                    else
+                    {
+                        var roomA = HasLateralBypassRoom(a);
+                        var roomB = HasLateralBypassRoom(b);
+
+                        if (roomA != roomB)
+                        {
+                            yielder = roomA ? a : b;
+                            winner = roomA ? b : a;
+                        }
+                        else
+                        {
+                            yielder = PriorityCalculator.DecideYielder(
+                                a, PriorityInputOf(a), b, PriorityInputOf(b));
+                            winner = ReferenceEquals(yielder, a) ? b : a;
+                        }
+                    }
                 }
 
                 if (yielder.YieldCooldownSteps > 0)
@@ -1609,16 +1723,19 @@ public sealed class TrafficCoordinator
                 // 若双方均无横向空地（单格长廊深处），交还分级让行快速升级为后退。
                 yielder.YieldCooldownSteps = YieldSteps;
                 yielder.WaitSteps = 0;
-                winner.WaitSteps = 0;
+                yielder.WaitTenureSteps = 0;
 
-                // 让行分级：先纯停让（保留路径），同一对手反复无效才升级为后退。
-                //
-                // 【为什么先不后退】后退要丢弃自动路径（退完得重新寻路），
-                // 而且后退时车体扫过的面积比前进大，本身可能撞进第三台车。
-                // 实测基线里 60 秒 4~5 次后退全部发生在「其实等一会儿对方就走了」的场合，
-                // 是纯粹的负收益。只有在同一对手身上反复停让仍无效时，才说明
-                // 光停着解不开（典型：单格宽通道相向），那时才值得付出后退的代价。
-                ApplyGradedYield(yielder, winner.Robot.Id, "互等/饥饿仲裁");
+                // 胜出方即时唤醒：彻底清空胜出方的残留冷却、等待锁与计数，确保对方让出道路后胜出方能立即起步驶离！
+                winner.WaitSteps = 0;
+                winner.WaitTenureSteps = 0;
+                winner.YieldCooldownSteps = 0;
+                winner.ConflictYieldCooldownSteps = 0;
+                winner.WaitRetreatOpponentId = 0;
+
+                // 让行分级：对于确定性死锁（如相向对顶、下一格互占互锁），物理上绝不可能靠“原地等对方先走”解开，
+                // 此时直接跳过一级纯停让，立即进入第 2 级换道重规划或第 3 级倒车，彻底消除原地发呆延迟！
+                var isDeterministicDeadlock = deadlockPair || isOncomingStandoff;
+                ApplyGradedYield(yielder, winner.Robot.Id, "互等/饥饿仲裁", skipInitialPause: isDeterministicDeadlock);
 
                 if (MetricsEnabled)
                 {
@@ -1773,6 +1890,11 @@ public sealed class TrafficCoordinator
             return true;
         }
 
+        if (_occupancy.OccupantOf(nextCell, robot.Id) == other.Robot.Id)
+        {
+            return true;
+        }
+
         foreach (var entry in _spaceTime.Of(nextCell))
         {
             if (entry.IsHeld && entry.RobotId == other.Robot.Id)
@@ -1895,6 +2017,43 @@ public sealed class TrafficCoordinator
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// 车当前格的身后一格是否存在可供让行后退的物理空间。
+    /// 若身后为地图边界、静态障碍物或被他车物理占据，则该车无法执行后退让行。
+    /// </summary>
+    private bool HasRearRetreatRoom(TrafficAgent agent)
+    {
+        var cell = agent.Robot.CurrentCell;
+        var dir = Robot.DirectionFromRadians(agent.Robot.Snapshot.HeadingRadians);
+
+        // 前进方向的反方向向量
+        var (dx, dy) = dir switch
+        {
+            GridDirection.East => (-1, 0),
+            GridDirection.West => (1, 0),
+            GridDirection.North => (0, 1),
+            _ => (0, -1),
+        };
+
+        var rearCell = new GridPoint(cell.Column + dx, cell.Row + dy);
+        if (rearCell.Column < 0 || rearCell.Column >= _grid.Columns || rearCell.Row < 0 || rearCell.Row >= _grid.Rows)
+        {
+            return false;
+        }
+
+        if (_map is not null && _map.IsBlocked(rearCell))
+        {
+            return false;
+        }
+
+        if (_occupancy.OccupantOf(rearCell, agent.Robot.Id) != 0)
+        {
+            return false;
+        }
+
+        return true;
     }
 
     /// <summary>
@@ -2890,7 +3049,7 @@ public sealed class TrafficCoordinator
     /// 另一场冲突，升级计数重置，重新从最便宜的停让开始。
     /// </para>
     /// </summary>
-    private void ApplyGradedYield(TrafficAgent yielder, int opponentKey, string context)
+    private void ApplyGradedYield(TrafficAgent yielder, int opponentKey, string context, bool skipInitialPause = false)
     {
         yielder.YieldCooldownSteps = YieldSteps;
 
@@ -2898,6 +3057,12 @@ public sealed class TrafficCoordinator
         {
             yielder.LastYieldOpponentId = opponentKey;
             yielder.YieldEscalations = 0;
+        }
+
+        // 确定性物理死锁（对顶/互锁）：直接跳过第 1 级纯停让，立即升级到换道或倒车
+        if (yielder.YieldEscalations == 0 && skipInitialPause)
+        {
+            yielder.YieldEscalations = 1;
         }
 
         if (yielder.YieldEscalations == 0)
@@ -2959,6 +3124,10 @@ public sealed class TrafficCoordinator
     {
         yielder.Robot.YieldRetreatOneCell();
         yielder.RetreatPending = true;
+
+        // 让行倒车当帧立即彻底注销其在前方道路持有的 Held 承诺！
+        // 确保胜出方在下一帧申请该格时不会因“他车Held持有”而被段门控钉死在原地。
+        _spaceTime.RemoveHeldOf(yielder.Robot.Id);
 
         if (MetricsEnabled)
         {
@@ -3053,11 +3222,18 @@ public sealed class TrafficCoordinator
                     var relX = otherCenter.X - (float)robot.Snapshot.XMeters;
                     var relY = otherCenter.Y - (float)robot.Snapshot.YMeters;
 
+                    // 【投影轴用「车头朝向」】下面 behindMe 的语义是「在我车尾方向」，
+                    // 因此投影必须按车头算，不能用实际运动方向——否则后退中的车
+                    // 会把「运动方向后方」（即车头前方）的车误判成跟车。真正需要
+                    // 堵的漏洞是「后退时别豁免」，见下方 movingBackward。
+                    var travelCos = Math.Cos(heading);
+                    var travelSin = Math.Sin(heading);
+
                     // 侧向偏移：对方中心投影到我横向轴的绝对值。
-                    var lateral = Math.Abs((-relX * Math.Sin(heading)) + (relY * Math.Cos(heading)));
+                    var lateral = Math.Abs((-relX * travelSin) + (relY * travelCos));
 
                     // 纵向偏移：对方中心投影到我前进轴的值（负值 = 在我后方）。
-                    var longitudinal = (relX * Math.Cos(heading)) + (relY * Math.Sin(heading));
+                    var longitudinal = (relX * travelCos) + (relY * travelSin);
 
                     // 【豁免条件必须同时满足：不在我车前、在我正后方一个车体之内】
                     //
@@ -3075,7 +3251,20 @@ public sealed class TrafficCoordinator
                     var behindMe = longitudinal < 0d
                         && longitudinal > -(robot.PhysicalSpec.HalfLengthMeters * 4d);
 
-                    if (behindMe && lateral < lateralLimit)
+                    // 【后退/解卡时不得豁免】——车体碾压的根因就在这一条缺失
+                    //
+                    // behindMe 豁免的前提是「对方在我车尾方向、我正背离它走」。
+                    // 但让行后退与解卡微退时，车是<b>朝车尾方向开的</b>：
+                    // 对方确实在我车尾，我却正朝它退过去。此时豁免等于闭眼倒车。
+                    //
+                    // 实测（overlap-diag，16 车 120 s）：R08 让行后退中 h=π（朝西）、
+                    // 实际向 +x 东退，R09 停在其东侧 0.358 m。以朝向投影得
+                    // longitudinal = −0.358、lateral = 0 → 命中 behindMe 豁免
+                    // → 判据放行 → R08 径直退进 R09 车体，两者相交 6754 步（56.28%），
+                    // 最小裸距 0.0000 m。R09 还是 arr=False/stop=False 的正常车。
+                    var movingBackward = robot.IsRetreating;
+
+                    if (!movingBackward && behindMe && lateral < lateralLimit)
                     {
                         continue;
                     }
@@ -3426,7 +3615,7 @@ public sealed class TrafficCoordinator
 
         if (DynamicConflictEnabled)
         {
-            var conflictStopDistance = double.MaxValue;
+            var conflictStopDistance = double.PositiveInfinity;
             var conflictOwnerId = 0;
 
             for (var i = 0; i < myPoses.Count; i++)
@@ -3473,7 +3662,10 @@ public sealed class TrafficCoordinator
                     reason = $"路口等待 R{conflictOwnerId:00}";
                 }
 
-                if (conflictStopDistance <= _grid.CellMeters)
+                // 避让停等线：为让步方保留至少 1.3 格停车距离，确保车头停在路口外安全缓冲线，
+                // 彻底避免车身探入交汇格包络区导致对方南转/北拐进巷时发生死锁
+                var stopLineThreshold = _grid.CellMeters * 1.3d;
+                if (conflictStopDistance <= stopLineThreshold)
                 {
                     blocked = true;
                     cap = 0d;
@@ -3824,6 +4016,17 @@ public sealed class TrafficCoordinator
                 else if (otherRobot.CurrentSpeed <= 0.05d
                     && !FootprintGeometry.IsClearFast(myPoint, mySpec, mine.Heading, otherCenter, otherSpec, otherHeading))
                 {
+                    // 若对方正交相遇且为让步方，或者正在路口等待本车通过，持有路权的本车不把对方当静态水泥墙直接锁死
+                    if (isCrossing && !isYielder)
+                    {
+                        continue;
+                    }
+
+                    if (isConflictOwner && IsWaitingOnMyJunction(robot.Id, otherRobot.Id))
+                    {
+                        continue;
+                    }
+
                     // 对方此刻静止（或已停住）且预测为空：它就是站在那里的障碍，
                     // 必须提前减速。这是唯一合理使用「当前位置」的情形。
                     var stopDistance = mine.DistanceAlong;
@@ -3978,7 +4181,7 @@ public sealed class TrafficCoordinator
                         // 本来就是以「我会先过」为前提排出来的，反过来压我没有意义。
                         // 对其它车（含真正物理占着 nextCell 的）判据照常生效。
                         var ownerWaitingOnMe = ownerAgent is not null
-                            && IsWaitingOnMyJunction(owner, robot.Id)
+                            && IsWaitingOnMyJunction(robot.Id, owner)
                             && IsConflictOwnerFor(robot.Id, nextCell);
 
                         if (!ownerYieldingOutside && !ownerWaitingOnMe)
@@ -4002,8 +4205,7 @@ public sealed class TrafficCoordinator
         if (agent.WaitRetreatOpponentId != 0)
         {
             var retreatTarget = FindAgent(agent.WaitRetreatOpponentId);
-            if (retreatTarget is null
-                || (!retreatTarget.RetreatPending && !retreatTarget.Robot.IsRotatingNow))
+            if (retreatTarget is null || !retreatTarget.RetreatPending)
             {
                 agent.WaitRetreatOpponentId = 0;
             }
@@ -4011,13 +4213,25 @@ public sealed class TrafficCoordinator
             {
                 var dx = retreatTarget.Robot.Snapshot.XMeters - robot.Snapshot.XMeters;
                 var dy = retreatTarget.Robot.Snapshot.YMeters - robot.Snapshot.YMeters;
-                var along = (dx * Math.Cos(myHeading)) + (dy * Math.Sin(myHeading));
+                var travelCos = Math.Cos(myHeading);
+                var travelSin = Math.Sin(myHeading);
+                var along = (dx * travelCos) + (dy * travelSin);
+                var lateral = Math.Abs((-dx * travelSin) + (dy * travelCos));
 
-                if (along <= _grid.CellMeters * 1.5d)
+                // 侧向安全间距：本车半宽 + 对方半宽 + 0.1m 安全边隙
+                var safeLateral = mySpec.HalfWidthMeters + retreatTarget.Robot.PhysicalSpec.HalfWidthMeters + 0.1d;
+
+                // 仅当对方确实还在本车正前方同一走廊（侧向偏离在安全宽度内）且距离不足 1.2 格时才停等；
+                // 一旦对方已退开、或已闪开到侧向车道，立刻解除锁定，胜出方无缝起步！
+                if (along > 0 && along <= _grid.CellMeters * 1.2d && lateral < safeLateral)
                 {
                     blocked = true;
                     cap = 0d;
                     reason = $"等待 R{agent.WaitRetreatOpponentId:00} 退避";
+                }
+                else
+                {
+                    agent.WaitRetreatOpponentId = 0;
                 }
             }
         }
@@ -4034,10 +4248,10 @@ public sealed class TrafficCoordinator
         // 那种情况车仍在正常行进，不该记账。
         if (!blocked
             && !double.IsPositiveInfinity(cap)
-            && cap <= EffectiveStallSpeedMetersPerSecond
-            && robot.CurrentSpeed <= EffectiveStallSpeedMetersPerSecond)
+            && (cap <= EffectiveStallSpeedMetersPerSecond || robot.CurrentSpeed <= EffectiveStallSpeedMetersPerSecond))
         {
             blocked = true;
+            cap = 0d;
             reason ??= "低速等待";
         }
 
@@ -4097,9 +4311,10 @@ public sealed class TrafficCoordinator
                 }
             }
 
-            // 交叉格冲突判断（十字/T 字垂直汇流相遇冲突）：这类冲突优先靠停等 + 让行解决。
+            // 交叉格冲突判断（十字/T 字垂直汇流相遇冲突）：这类冲突在短时间内优先靠停等 + 让行解决。
+            // 但若等待已达到 DeadlockSteps 且双方仍未解开，说明停等已经失效，不再封锁重规划，允许自适应绕行。
             var isCrossingConflict = false;
-            if (reason != null)
+            if (reason != null && agent.WaitSteps < DeadlockSteps)
             {
                 foreach (var other in _agents)
                 {
@@ -4185,7 +4400,7 @@ public sealed class TrafficCoordinator
     /// 其中 99.5% 的零速样本属于「cap 有限但 blocked=false」，单台最长连续零速 56 秒。
     /// </para>
     /// </summary>
-    private const double EffectiveStallSpeedMetersPerSecond = 0.05d;
+    private const double EffectiveStallSpeedMetersPerSecond = 0.15d;
 
     /// <summary>拥堵记忆记账：权重封顶，重复拥堵快速抬头。</summary>
     private void RecordCongestion(GridPoint cell)
@@ -4492,6 +4707,15 @@ public sealed class TrafficCoordinator
         foreach (var cell in segment.Cells)
         {
             var isMyCurrent = cell == robot.CurrentCell || myOccupied.Contains(cell);
+
+            // 若前方格属于受控路口资源（Intersection），且本车尚未获得该路口的通行授权：
+            // 绝对不能越权预占，段前缀授权必须在进入路口前严格截断！
+            var res = _resourceManager.FindByCell(cell);
+            if (res is not null && !isMyCurrent && !res.IsHeldBy(robot.Id) && res.Type == TrafficResourceType.Intersection)
+            {
+                denyReason = $"未持有路口授权 {res.Name}";
+                break;
+            }
 
             // 他车 Held：已承诺给别人（我自己已压住的格除外，理由见上）。
             if (!isMyCurrent && _spaceTime.FindHeldConflict([cell], robot.Id) is not null)
@@ -4962,7 +5186,7 @@ public sealed class TrafficCoordinator
     /// </summary>
     private bool ReplanAround(TrafficAgent agent)
     {
-        if (agent.Goal is not { } goal)
+        if (agent.Goal is not { } goal || agent.Robot.IsRotatingNow)
         {
             return false;
         }

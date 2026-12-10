@@ -63,6 +63,23 @@ public sealed class ObstacleLayer : ILayer, IDisposable
         IsAntialias = false,
     };
 
+    /// <summary>休息区/等待泊位填充画笔（森林绿半透明）。</summary>
+    private readonly SKPaint _parkingFill = new()
+    {
+        Style = SKPaintStyle.Fill,
+        Color = Palette.ParkingFill,
+        IsAntialias = false,
+    };
+
+    /// <summary>休息区/等待泊位边框画笔（祖母绿）。</summary>
+    private readonly SKPaint _parkingEdge = new()
+    {
+        Style = SKPaintStyle.Stroke,
+        StrokeWidth = 1.2f,
+        Color = Palette.ParkingEdge,
+        IsAntialias = false,
+    };
+
     /// <summary>立体货架区填充色（深蓝灰工业钢构色）。</summary>
     private readonly SKPaint _shelfFill = new()
     {
@@ -137,6 +154,21 @@ public sealed class ObstacleLayer : ILayer, IDisposable
                     }
                 }
             }
+        }
+
+        // 1.5) 绘制上下休息区/等待泊位（ParkingSlots）
+        foreach (var slot in ParkingLayout.AllSlots)
+        {
+            var corner = viewport.ToScreen(
+                (float)(slot.Column * viewport.Grid.CellMeters),
+                (float)(slot.Row * viewport.Grid.CellMeters));
+
+            var left = MathF.Round((float)corner.X);
+            var top = MathF.Round((float)corner.Y);
+            var size = MathF.Round((float)cell);
+
+            canvas.DrawRect(left + 1f, top + 1f, size - 2f, size - 2f, _parkingFill);
+            canvas.DrawRect(left + 1f, top + 1f, size - 2f, size - 2f, _parkingEdge);
         }
 
         // 2) 绘制物理障碍物（长条立体货架与立柱）

@@ -2,8 +2,10 @@ using Rcs.Core.Grid;
 using Rcs.Core.Navigation;
 using Rcs.Core.Pathfinding;
 using Rcs.Core.Persistence;
+using Rcs.Core.Production;
 using Rcs.Core.Robots;
 using Rcs.Core.Simulation;
+using Rcs.Core.Tasks;
 using Rcs.Core.Traffic;
 using Rcs.UI.Controls;
 using Rcs.UI.Input;
@@ -149,6 +151,9 @@ public sealed class MainForm : Form
     /// <summary>多机交通协调器；null 表示尚未启用多机模式。</summary>
     private TrafficCoordinator? _traffic;
 
+    /// <summary>WES 结合五阶段工作流的任务派发源</summary>
+    private WesWorkflowTaskSource? _wesWorkflowSource;
+
     /// <summary>多机随机跑开关。</summary>
     private readonly CheckBox _multiRoamCheck = new();
 
@@ -211,6 +216,9 @@ public sealed class MainForm : Form
     /// </summary>
     private IRobot _selectedRobot;
 
+    /// <summary>用户是否显式点击选中了机器人（未点击前不显示高亮圈）</summary>
+    private bool _hasUserSelectedRobot;
+
     /// <summary>
     /// 「恢复导航」按钮：手动接管期间任务被挂起，点它立即对原目的地重新寻路。
     /// 无挂起任务时禁用（灰掉比隐藏更好：用户能看到这个能力存在）。
@@ -230,6 +238,23 @@ public sealed class MainForm : Form
     private readonly Label _sidePathStatus = new();
     private readonly Label _sideFleetStatus = new();
     private readonly Label _sideStatStatus = new();
+
+    /// <summary>右侧监控栏「产能」行：全队合计产能与周期统计（兼容保留）。</summary>
+    private readonly Label _sideProductionStatus = new();
+
+    // ── 产能与调度 4 大板块监控标签 ──────────────────────────────
+    // 1. 核心产能
+    private readonly Label _prodThroughputValue = new();
+    private readonly Label _prodThroughputDetail = new();
+    // 2. 机器人运行
+    private readonly Label _prodRobotStatusValue = new();
+    private readonly Label _prodRobotTimeDetail = new();
+    // 3. 任务周期
+    private readonly Label _prodCycleQuantiles = new();
+    private readonly Label _prodCycleDetail = new();
+    // 4. 交通调度
+    private readonly Label _prodTrafficWait = new();
+    private readonly Label _prodTrafficDetail = new();
 
     // ── 地图文件（Persistence 的 UI 入口）──────────────────────────────
 
@@ -299,8 +324,8 @@ public sealed class MainForm : Form
 
         Text = "RCS-Lite 机器人调度仿真控制系统";
         StartPosition = FormStartPosition.CenterScreen;
-        ClientSize = new Size(1360, 840);
-        MinimumSize = new Size(1024, 640);
+        ClientSize = new Size(1500, 920);
+        MinimumSize = new Size(1180, 720);
         // 窗体底色与渲染器背景色保持一致，避免缩放窗口时边缘闪一下别的颜色。
         BackColor = UiTheme.Background;
 
@@ -392,6 +417,7 @@ public sealed class MainForm : Form
 
         _selectedRobot.ResetInput();
         _selectedRobot = robot;
+        _hasUserSelectedRobot = true;
 
         // 卡片列表跟随选中：卡片高亮与地图高亮共用这一个真相源。
         _cardList.ScrollTo(_selectedRobot.Id);
@@ -411,9 +437,9 @@ public sealed class MainForm : Form
         var header = new Panel
         {
             Dock = DockStyle.Top,
-            Height = 48,
+            Height = 58,
             BackColor = UiTheme.HeaderBackground,
-            Padding = new Padding(12, 0, 12, 0),
+            Padding = new Padding(16, 0, 16, 0),
         };
 
         header.Paint += (_, e) =>
@@ -430,32 +456,32 @@ public sealed class MainForm : Form
             FlowDirection = FlowDirection.LeftToRight,
             WrapContents = false,
             BackColor = Color.Transparent,
-            Padding = new Padding(0, 8, 0, 0),
+            Padding = new Padding(0, 10, 0, 0),
         };
 
         // 1. 橙色定位 Logo 标志（参考图 1 左上角）
         var logoBox = new PictureBox
         {
-            Size = new Size(24, 24),
-            Margin = new Padding(0, 4, 8, 0),
+            Size = new Size(28, 28),
+            Margin = new Padding(0, 4, 10, 0),
             BackColor = Color.Transparent,
         };
         logoBox.Paint += (_, e) =>
         {
             e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
             using var fill = new SolidBrush(UiTheme.AccentOrange);
-            e.Graphics.FillEllipse(fill, 1, 1, 22, 22);
+            e.Graphics.FillEllipse(fill, 1, 1, 26, 26);
             using var white = new SolidBrush(Color.White);
-            e.Graphics.FillEllipse(white, 8, 8, 8, 8);
+            e.Graphics.FillEllipse(white, 9, 9, 10, 10);
         };
 
         var titleLabel = new Label
         {
             Text = "RCS-Lite",
             ForeColor = Color.White,
-            Font = new Font("Microsoft YaHei UI", 12f, FontStyle.Bold),
+            Font = new Font("Microsoft YaHei UI", 14f, FontStyle.Bold),
             AutoSize = true,
-            Margin = new Padding(0, 3, 16, 0),
+            Margin = new Padding(0, 2, 18, 0),
         };
 
         // 2. 模块 Tab：系统模型（当前高亮橙色）、运营管理、全局配置
@@ -464,30 +490,30 @@ public sealed class MainForm : Form
             Text = "系统模型",
             ForeColor = Color.White,
             BackColor = UiTheme.AccentOrange,
-            Font = new Font("Microsoft YaHei UI", 9.5f, FontStyle.Bold),
+            Font = new Font("Microsoft YaHei UI", 11f, FontStyle.Bold),
             TextAlign = ContentAlignment.MiddleCenter,
-            Size = new Size(84, 30),
-            Margin = new Padding(0, 1, 8, 0),
+            Size = new Size(100, 36),
+            Margin = new Padding(0, 0, 8, 0),
         };
 
         var tab2 = new Label
         {
             Text = "运营管理",
             ForeColor = UiTheme.HeaderTabText,
-            Font = new Font("Microsoft YaHei UI", 9f),
+            Font = new Font("Microsoft YaHei UI", 10.5f),
             TextAlign = ContentAlignment.MiddleCenter,
-            Size = new Size(72, 30),
-            Margin = new Padding(0, 1, 4, 0),
+            Size = new Size(88, 36),
+            Margin = new Padding(0, 0, 6, 0),
         };
 
         var tab3 = new Label
         {
             Text = "全局配置",
             ForeColor = UiTheme.HeaderTabText,
-            Font = new Font("Microsoft YaHei UI", 9f),
+            Font = new Font("Microsoft YaHei UI", 10.5f),
             TextAlign = ContentAlignment.MiddleCenter,
-            Size = new Size(72, 30),
-            Margin = new Padding(0, 1, 12, 0),
+            Size = new Size(88, 36),
+            Margin = new Padding(0, 0, 14, 0),
         };
 
         // 3. 菜单条（地图与诊断）
@@ -507,7 +533,7 @@ public sealed class MainForm : Form
             FlowDirection = FlowDirection.LeftToRight,
             WrapContents = false,
             BackColor = Color.Transparent,
-            Padding = new Padding(0, 8, 0, 0),
+            Padding = new Padding(0, 10, 0, 0),
         };
 
         ConfigureRunButton(_startButton, "▶ 启动", UiTheme.Success, Color.White);
@@ -526,18 +552,18 @@ public sealed class MainForm : Form
         {
             Text = "👤 admin",
             ForeColor = Color.White,
-            Font = new Font("Microsoft YaHei UI", 9f),
+            Font = new Font("Microsoft YaHei UI", 10.5f),
             AutoSize = true,
-            Margin = new Padding(12, 6, 8, 0),
+            Margin = new Padding(14, 8, 10, 0),
         };
 
         var helpTopLabel = new Label
         {
             Text = "帮助",
             ForeColor = UiTheme.HeaderTabText,
-            Font = new Font("Microsoft YaHei UI", 9f),
+            Font = new Font("Microsoft YaHei UI", 10.5f),
             AutoSize = true,
-            Margin = new Padding(4, 6, 0, 0),
+            Margin = new Padding(4, 8, 0, 0),
         };
 
         rightFlow.Controls.AddRange(new Control[]
@@ -556,15 +582,15 @@ public sealed class MainForm : Form
     private static void ConfigureRunButton(Button button, string text, Color bg, Color fg)
     {
         button.Text = text;
-        button.Size = new Size(80, 32);
+        button.Size = new Size(96, 38);
         button.FlatStyle = FlatStyle.Flat;
         button.BackColor = bg;
         button.ForeColor = fg;
-        button.Font = new Font("Microsoft YaHei UI", 9f, FontStyle.Bold);
+        button.Font = new Font("Microsoft YaHei UI", 10.5f, FontStyle.Bold);
         button.FlatAppearance.BorderSize = 0;
         button.FlatAppearance.MouseOverBackColor = ControlPaint.Light(bg, 0.2f);
         button.Cursor = Cursors.Hand;
-        button.Margin = new Padding(0, 0, 8, 0);
+        button.Margin = new Padding(0, 0, 10, 0);
     }
 
     /// <summary>按运行状态刷新按钮可用态并保持实色视觉特征。</summary>
@@ -673,8 +699,8 @@ public sealed class MainForm : Form
     // ── 多机随机跑：车队装配 / 协调开关 / 多机渲染 ─────────────────────
 
     /// <summary>
-    /// 勾选/取消「多机随机跑」：勾选时按当前台数装配车队并挂载协调器；
-    /// 取消时卸载协调器与多余机器人，回到单车模式（R01 保留现场）。
+    /// 勾选/取消「多机随机跑」：勾选时开启内部漫游调度（多机自由随机跑）；
+    /// 取消时关闭内部漫游调度（由外部 WES 系统发放任务），但保留车队在场。
     /// </summary>
     private void OnMultiRoamToggled()
     {
@@ -684,13 +710,50 @@ public sealed class MainForm : Form
             return;
         }
 
-        if (_multiRoamCheck.Checked)
+        var isRoam = _multiRoamCheck.Checked;
+        if (isRoam)
         {
-            ApplyFleet();
+            // 确保车队存在
+            if (_traffic is null || _fleetRobots.Count <= 1)
+            {
+                ApplyFleet();
+            }
+
+            if (_traffic is not null)
+            {
+                _traffic.RoamEnabled = true;
+                if (_wesWorkflowSource is not null)
+                {
+                    _wesWorkflowSource.RoamAllowed = true;
+                }
+                foreach (var agent in _traffic.Agents)
+                {
+                    agent.RoamEnabled = true;
+                }
+            }
+
+            if (!_simRunning)
+            {
+                StartSimulation();
+            }
         }
         else
         {
-            TeardownFleet();
+            // 关闭内部无任务随机漫游，保留多机在场持续接收并执行 WES 派单
+            // 注意：_traffic.RoamEnabled 与 agent.RoamEnabled 是调度器驱动任务源的自驱动时钟，必须保持开启，
+            // 才能让空闲小车随时出队执行 WES 工单；是否漫游由 _wesWorkflowSource.RoamAllowed 独立控制。
+            if (_traffic is not null)
+            {
+                _traffic.RoamEnabled = true;
+                if (_wesWorkflowSource is not null)
+                {
+                    _wesWorkflowSource.RoamAllowed = false;
+                }
+                foreach (var agent in _traffic.Agents)
+                {
+                    agent.RoamEnabled = true;
+                }
+            }
         }
 
         _gridView.Focus();
@@ -714,7 +777,13 @@ public sealed class MainForm : Form
         // 整队重建时 R01 也回到可运行态，否则上一轮的「单机停止」会沿用到新车队。
         _engine.StartRobot(_robot.Id);
 
-        _traffic = new TrafficCoordinator(_grid, _map) { OneWayFlowEnabled = true };
+        _wesWorkflowSource = new WesWorkflowTaskSource(_grid, _map) { RoamAllowed = false };
+        _traffic = new TrafficCoordinator(_grid, _map)
+        {
+            OneWayFlowEnabled = false,
+            RoamEnabled = true, // 由协调器统一驱动 TaskSource
+            TaskSource = _wesWorkflowSource
+        };
         _traffic.Register(_robot);
 
         // 【去重】TeardownFleet(keepRobotOne) 已把 R01 留在列表里；
@@ -737,10 +806,9 @@ public sealed class MainForm : Form
             agent.RoamEnabled = true;
         }
 
-        _traffic.RoamEnabled = true;
         _engine.Traffic = _traffic;
         _suppressMultiToggle = true;
-        _multiRoamCheck.Checked = true;
+        _multiRoamCheck.Checked = false;
         _suppressMultiToggle = false;
 
         // 若引擎停着，装配后自动启动，让用户立刻看到多机跑起来。
@@ -810,7 +878,9 @@ public sealed class MainForm : Form
             return;
         }
 
-        var robot = new Robot(nextId, _grid, start.Value, GridDirection.East);
+        var spawnWs = WarehouseLayout.FindWorkstation(start.Value);
+        var initialDir = spawnWs?.IsRightSide == true ? GridDirection.West : GridDirection.East;
+        var robot = new Robot(nextId, _grid, start.Value, initialDir);
         robot.SetObstacleMap(_map);
         robot.MaxSpeed = (double)_speedInput.Value;
         robot.Acceleration = (double)_accelInput.Value;
@@ -890,21 +960,26 @@ public sealed class MainForm : Form
         {
             var center = ws.CenterCell;
 
-            // ① 物理占用：任何现有车辆的车体（含矩形投影）压在该工作台区域上都不行
-            // 【关键强化】不仅工位内部，工位出口格（ExitCell）也必须完全净空！
-            // 否则前车刚走到出口正在左转，后车立刻在中心出生，两车相距仅半米；后车一等待 150 步，
-            // 就会把前车反向判定为让步方逼停在出口（死锁）。必须等前车彻底离开出口格，才允许投放新车！
+            // ① 物理占用：车中心在工位内部或驶出格 → 占用。
+            //
+            // 【为什么不再用「车体投影是否压到工位」当判据（实测踩过）】
+            // 旧实现用 `traffic.Occupancy.Of(r.Id)`（含 0.06 m 安全边距的包围盒投影）
+            // 判断车体是否伸入工位，导致<b>刚从工位驶出、正常开往出口格的车</b>
+            // 被判成「工位被占用」。
+            //
+            // 实测（4 车 120 s，<c>ws-block-diag</c>）：1200 次采样里有 80 次
+            // 四个工作台全部被判死。其中大量样本是
+            // <c>pos=(0.634,1.925)</c> 这类位姿——车中心已在列 1 主干道，
+            // 但车尾 0.634−0.1678=0.466 仍压着工位边界 0.55，投影含边距后
+            // 更会伸到 0.406。于是「工位明明空着」却报无空闲工作台。
+            //
+            // 语义上这是过严：车已经在驶出通道上，工位核心区是空的；
+            // 它尾部的临时覆盖由<b>几何冲突</b>（交通层）负责，不该阻止投放。
+            // 真正需要拦住的是「车还在工位/出口格里」——那时新车会正面撞上它。
             var wsOccupied = false;
             foreach (var r in _fleetRobots)
             {
                 if (ws.Contains(r.CurrentCell) || r.CurrentCell == ws.ExitCell)
-                {
-                    wsOccupied = true;
-                    break;
-                }
-
-                // 若挂载了物理占用，进一步核验车体投影是否伸入工位内部或出口格
-                if (_traffic is not null && _traffic.Occupancy.Of(r.Id).Any(c => ws.Contains(c) || c == ws.ExitCell))
                 {
                     wsOccupied = true;
                     break;
@@ -970,24 +1045,31 @@ public sealed class MainForm : Form
     /// 导航目的地与协调器派题目标——只有它们落在工位作业范围才说明这台车
     /// 是<b>专门</b>冲着这个工位来的。
     /// </para>
+    /// <para>
+    /// <b>【只看目标格不够，必须同时看工作流阶段】（实测踩过）</b>
+    /// <see cref="WorkstationZone.OwnsTargetCell"/> 包含
+    /// <see cref="WorkstationZone.BelowEntranceCell"/>，而它是
+    /// <c>(1, row+1)</c>——<b>列 1 是全图主干道</b>。任何一台车只要随机派题的
+    /// 目标恰好落在这一格（完全可能），就会被判成「要进这个工位」。
+    /// </para>
+    /// <para>
+    /// 实测（16 车 120 s，采样 1200 次，<c>ws-block-diag</c>）：因「意图占用」被
+    /// 判死的工作台共 152 次，其中 <c>BelowEntrance</c> 占 <b>572/671 ≈ 85%</b>
+    /// （WS3 286 次、WS1 252 次），而 <c>Center</c> 只有 20 次。
+    /// 表现就是用户看到的「工作台明明空着，却提示无空闲工作台」。
+    /// </para>
+    /// <para>
+    /// 因此判据收紧为：<b>车确实处于回程交付阶段（phase 2/3/4）且绑定的就是本台</b>，
+    /// 才认为它「专门冲着这个工位来」。这样路过的车、以及碰巧把主干道格当随机目标的
+    /// 车都不会再误占工位。
+    /// </para>
     /// </summary>
     private bool IsWorkstationClaimedByIncomingRobot(WorkstationZone ws)
     {
-        foreach (var robot in _fleetRobots)
-        {
-            // 已到达的车不代表「正在驶入」；它若仍停在工位内，由物理占用判据拦下。
-            if (robot.Arrived || robot.IsStopped)
-            {
-                continue;
-            }
-
-            if (robot.NavigationDestination is { } destination && ws.OwnsTargetCell(destination))
-            {
-                return true;
-            }
-        }
-
-        // 协调器层的派题目标（四阶段工作流的「回下方入口 / 回中心放货」写在这里）。
+        // 协调器层的派题目标：同时具备「阶段 + 绑定台 + 目标格在作业范围」才算意图。
+        //
+        // 物理上真的已经开到工位或入口格的车，由 PickSpawnCell 的判据①承担，
+        // 这里只负责「还在路上但已经承诺要来」的车。
         if (_traffic is not null)
         {
             foreach (var agent in _traffic.Agents)
@@ -997,10 +1079,48 @@ public sealed class MainForm : Form
                     continue;
                 }
 
+                if (agent.WorkflowPhase is not (2 or 3))
+                {
+                    continue;
+                }
+
+                if (agent.AssignedWorkstationId != ws.Id)
+                {
+                    continue;
+                }
+
                 if (agent.Goal is { } goal && ws.OwnsTargetCell(goal))
                 {
-                    return true;
+                    // 仅当小车已真正进入进站动线（Phase 3 中心放货），
+                    // 或处于 Phase 2（正下方格）但距工位中心在 4 格近距离内（即将进站）时，才判定锁定工位中心；
+                    // 远在远端货架区（十几秒路程开外）的小车不锁死当前物理空闲的工作台中心，允许加车顺畅驶离！
+                    if (agent.WorkflowPhase is 3)
+                    {
+                        return true;
+                    }
+
+                    var distToCenter = Math.Abs(agent.Robot.CurrentCell.Column - ws.CenterCell.Column)
+                                     + Math.Abs(agent.Robot.CurrentCell.Row - ws.CenterCell.Row);
+                    if (distToCenter <= 4)
+                    {
+                        return true;
+                    }
                 }
+            }
+        }
+
+        // 兜底：未挂协调器（单机模式）或机器人尚未被派题时，只认工位内部格。
+        // 工位内部格不会被任何过路车当目标，因此这一条没有误判风险。
+        foreach (var robot in _fleetRobots)
+        {
+            if (robot.Arrived || robot.IsStopped)
+            {
+                continue;
+            }
+
+            if (robot.NavigationDestination is { } destination && ws.Contains(destination))
+            {
+                return true;
             }
         }
 
@@ -1057,7 +1177,7 @@ public sealed class MainForm : Form
         var panel = new Panel
         {
             Dock = DockStyle.Right,
-            Width = 410,
+            Width = 490,
             BackColor = UiTheme.Panel,
             Padding = new Padding(0),
         };
@@ -1088,46 +1208,47 @@ public sealed class MainForm : Form
         // 速度与加速度行
         var speedAccelRow = new FlowLayoutPanel
         {
-            Size = new Size(380, 32),
+            Size = new Size(456, 34),
             FlowDirection = FlowDirection.LeftToRight,
             WrapContents = false,
             BackColor = Color.Transparent,
-            Margin = new Padding(0, 0, 0, 4),
+            Margin = new Padding(0, 0, 0, 2),
         };
 
-        var speedCaption = new Label { Text = "速度", ForeColor = UiTheme.Muted, AutoSize = true, Margin = new Padding(0, 6, 4, 0) };
+        var speedCaption = new Label { Text = "速度", ForeColor = UiTheme.Muted, AutoSize = true, Margin = new Padding(0, 5, 4, 0), Font = new Font("Microsoft YaHei UI", 10f) };
         ConfigureDecimal(_speedInput, (decimal)Robot.DefaultMaxSpeed, 0.1m, 20m, 0.5m);
-        _speedInput.Width = 62;
-        _speedInput.Margin = new Padding(0, 3, 2, 0);
+        _speedInput.Width = 74;
+        _speedInput.Margin = new Padding(0, 1, 2, 0);
         _speedInput.ValueChanged += (_, _) => ApplySpeed();
-        var speedUnit = new Label { Text = "m/s", ForeColor = UiTheme.Muted, AutoSize = true, Margin = new Padding(0, 6, 16, 0) };
+        var speedUnit = new Label { Text = "m/s", ForeColor = UiTheme.Muted, AutoSize = true, Margin = new Padding(0, 5, 18, 0), Font = new Font("Microsoft YaHei UI", 10f) };
 
-        var accelCaption = new Label { Text = "加速度", ForeColor = UiTheme.Muted, AutoSize = true, Margin = new Padding(0, 6, 4, 0) };
+        var accelCaption = new Label { Text = "加速度", ForeColor = UiTheme.Muted, AutoSize = true, Margin = new Padding(0, 5, 4, 0), Font = new Font("Microsoft YaHei UI", 10f) };
         ConfigureDecimal(_accelInput, (decimal)Robot.DefaultAcceleration, 0.1m, 20m, 0.1m);
-        _accelInput.Width = 62;
-        _accelInput.Margin = new Padding(0, 3, 2, 0);
+        _accelInput.Width = 74;
+        _accelInput.Margin = new Padding(0, 1, 2, 0);
         _accelInput.ValueChanged += (_, _) => ApplyAcceleration();
-        var accelUnit = new Label { Text = "m/s²", ForeColor = UiTheme.Muted, AutoSize = true, Margin = new Padding(0, 6, 0, 0) };
+        var accelUnit = new Label { Text = "m/s²", ForeColor = UiTheme.Muted, AutoSize = true, Margin = new Padding(0, 5, 0, 0), Font = new Font("Microsoft YaHei UI", 10f) };
 
         speedAccelRow.Controls.AddRange(new Control[] { speedCaption, _speedInput, speedUnit, accelCaption, _accelInput, accelUnit });
 
         // 寻路算法下拉行
         var algoRow = new FlowLayoutPanel
         {
-            Size = new Size(380, 34),
+            Size = new Size(456, 34),
             FlowDirection = FlowDirection.LeftToRight,
             WrapContents = false,
             BackColor = Color.Transparent,
-            Margin = new Padding(0, 0, 0, 4),
+            Margin = new Padding(0, 0, 0, 2),
         };
 
-        var algoCaption = new Label { Text = "算法", ForeColor = UiTheme.Muted, AutoSize = true, Margin = new Padding(0, 6, 8, 0) };
+        var algoCaption = new Label { Text = "算法", ForeColor = UiTheme.Muted, AutoSize = true, Margin = new Padding(0, 5, 8, 0), Font = new Font("Microsoft YaHei UI", 10f) };
         _algorithmInput.DropDownStyle = ComboBoxStyle.DropDownList;
-        _algorithmInput.Width = 260;
+        _algorithmInput.Width = 320;
         _algorithmInput.FlatStyle = FlatStyle.Flat;
         _algorithmInput.BackColor = UiTheme.Sunken;
         _algorithmInput.ForeColor = UiTheme.Text;
-        _algorithmInput.Margin = new Padding(0, 2, 0, 0);
+        _algorithmInput.Font = new Font("Microsoft YaHei UI", 10f);
+        _algorithmInput.Margin = new Padding(0, 1, 0, 0);
 
         if (_algorithmInput.Items.Count == 0)
         {
@@ -1146,20 +1267,20 @@ public sealed class MainForm : Form
         // 快捷导航按钮行（导航右上角 + 回到起点）
         var navRow = new FlowLayoutPanel
         {
-            Size = new Size(380, 36),
+            Size = new Size(456, 38),
             FlowDirection = FlowDirection.LeftToRight,
             WrapContents = false,
             BackColor = Color.Transparent,
-            Margin = new Padding(0, 0, 0, 4),
+            Margin = new Padding(0, 0, 0, 2),
         };
 
         var navigateButton = CreateButton("🎯 导航右上角", UiTheme.AccentOrange, primary: true);
-        navigateButton.Size = new Size(130, 32);
-        navigateButton.Margin = new Padding(0, 0, 10, 0);
+        navigateButton.Size = new Size(155, 34);
+        navigateButton.Margin = new Padding(0, 0, 12, 0);
         navigateButton.Click += (_, _) => NavigateToTopRight();
 
         var resetButton = CreateButton("🔄 回到起点", UiTheme.Text, primary: false);
-        resetButton.Size = new Size(110, 32);
+        resetButton.Size = new Size(130, 34);
         resetButton.Margin = new Padding(0, 0, 0, 0);
         resetButton.Click += (_, _) => ResetRobot();
 
@@ -1168,7 +1289,7 @@ public sealed class MainForm : Form
         // 视图开关行
         var viewRow = new FlowLayoutPanel
         {
-            Size = new Size(380, 32),
+            Size = new Size(456, 32),
             FlowDirection = FlowDirection.LeftToRight,
             WrapContents = false,
             BackColor = Color.Transparent,
@@ -1177,11 +1298,12 @@ public sealed class MainForm : Form
         var routeCheck = new CheckBox
         {
             Text = "显示路径",
-            Checked = true,
+            Checked = false,
             ForeColor = UiTheme.Text,
             AutoSize = true,
             FlatStyle = FlatStyle.Flat,
-            Margin = new Padding(0, 5, 12, 0),
+            Font = new Font("Microsoft YaHei UI", 10f),
+            Margin = new Padding(0, 4, 14, 0),
         };
         routeCheck.CheckedChanged += (_, _) => _gridView.SetRouteVisible(routeCheck.Checked);
 
@@ -1191,12 +1313,13 @@ public sealed class MainForm : Form
             ForeColor = UiTheme.Text,
             AutoSize = true,
             FlatStyle = FlatStyle.Flat,
-            Margin = new Padding(0, 5, 12, 0),
+            Font = new Font("Microsoft YaHei UI", 10f),
+            Margin = new Padding(0, 4, 14, 0),
         };
         clearanceCheck.CheckedChanged += (_, _) => _gridView.SetClearanceVisible(clearanceCheck.Checked);
 
         var resetViewButton = CreateButton("重置视图", UiTheme.Muted);
-        resetViewButton.Size = new Size(82, 28);
+        resetViewButton.Size = new Size(96, 30);
         resetViewButton.Margin = new Padding(0, 0, 0, 0);
         resetViewButton.Click += (_, _) => { _gridView.ResetView(); _gridView.Focus(); };
 
@@ -1223,36 +1346,38 @@ public sealed class MainForm : Form
 
         var fleetRow1 = new FlowLayoutPanel
         {
-            Size = new Size(380, 32),
+            Size = new Size(456, 34),
             FlowDirection = FlowDirection.LeftToRight,
             WrapContents = false,
             BackColor = Color.Transparent,
-            Margin = new Padding(0, 0, 0, 4),
+            Margin = new Padding(0, 0, 0, 2),
         };
 
         _multiRoamCheck.Text = "多机随机跑";
         _multiRoamCheck.ForeColor = UiTheme.Text;
         _multiRoamCheck.AutoSize = true;
         _multiRoamCheck.FlatStyle = FlatStyle.Flat;
-        _multiRoamCheck.Margin = new Padding(0, 5, 8, 0);
+        _multiRoamCheck.Font = new Font("Microsoft YaHei UI", 10f);
+        _multiRoamCheck.Margin = new Padding(0, 4, 10, 0);
         _multiRoamCheck.CheckedChanged += (_, _) => OnMultiRoamToggled();
 
-        var countCaption = new Label { Text = "台数", ForeColor = UiTheme.Muted, AutoSize = true, Margin = new Padding(0, 6, 4, 0) };
+        var countCaption = new Label { Text = "台数", ForeColor = UiTheme.Muted, AutoSize = true, Margin = new Padding(0, 5, 4, 0), Font = new Font("Microsoft YaHei UI", 10f) };
         _robotCountInput.Minimum = 2;
         _robotCountInput.Maximum = MaxRobotCount;
         _robotCountInput.Value = 2;
-        _robotCountInput.Width = 52;
+        _robotCountInput.Width = 65;
+        _robotCountInput.Font = new Font("Microsoft YaHei UI", 10f);
         _robotCountInput.BackColor = UiTheme.Sunken;
         _robotCountInput.ForeColor = UiTheme.Text;
         _robotCountInput.BorderStyle = BorderStyle.FixedSingle;
-        _robotCountInput.Margin = new Padding(0, 3, 10, 0);
+        _robotCountInput.Margin = new Padding(0, 1, 12, 0);
 
         _applyFleetButton.Text = "应用车队";
-        _applyFleetButton.Size = new Size(86, 28);
+        _applyFleetButton.Size = new Size(105, 30);
         _applyFleetButton.FlatStyle = FlatStyle.Flat;
         _applyFleetButton.BackColor = Color.FromArgb(0xE8, 0xF4, 0xFF);
         _applyFleetButton.ForeColor = UiTheme.AccentBlue;
-        _applyFleetButton.Font = new Font("Microsoft YaHei UI", 8.5f, FontStyle.Bold);
+        _applyFleetButton.Font = new Font("Microsoft YaHei UI", 9.5f, FontStyle.Bold);
         _applyFleetButton.FlatAppearance.BorderColor = UiTheme.AccentBlue;
         _applyFleetButton.Margin = new Padding(0, 0, 0, 0);
         _applyFleetButton.Click += (_, _) => ApplyFleet();
@@ -1261,7 +1386,7 @@ public sealed class MainForm : Form
 
         var fleetRow2 = new FlowLayoutPanel
         {
-            Size = new Size(380, 34),
+            Size = new Size(456, 36),
             FlowDirection = FlowDirection.LeftToRight,
             WrapContents = false,
             BackColor = Color.Transparent,
@@ -1271,21 +1396,21 @@ public sealed class MainForm : Form
         _addRobotButton.FlatStyle = FlatStyle.Flat;
         _addRobotButton.BackColor = Color.FromArgb(0xE6, 0xF8, 0xF0);
         _addRobotButton.ForeColor = UiTheme.Success;
-        _addRobotButton.Font = new Font("Microsoft YaHei UI", 8.5f, FontStyle.Bold);
+        _addRobotButton.Font = new Font("Microsoft YaHei UI", 9.5f, FontStyle.Bold);
         _addRobotButton.FlatAppearance.BorderColor = UiTheme.Success;
-        _addRobotButton.Size = new Size(116, 30);
-        _addRobotButton.Margin = new Padding(0, 0, 10, 0);
+        _addRobotButton.Size = new Size(140, 32);
+        _addRobotButton.Margin = new Padding(0, 0, 12, 0);
         _addRobotButton.Click += (_, _) => AddSingleRobot();
 
         _resumeButton.Text = "恢复导航";
-        _resumeButton.Size = new Size(96, 30);
+        _resumeButton.Size = new Size(115, 32);
         _resumeButton.FlatStyle = FlatStyle.Flat;
         _resumeButton.BackColor = UiTheme.Button;
         _resumeButton.ForeColor = UiTheme.AccentBlue;
-        _resumeButton.Font = new Font("Microsoft YaHei UI", 8.5f, FontStyle.Bold);
+        _resumeButton.Font = new Font("Microsoft YaHei UI", 9.5f, FontStyle.Bold);
         _resumeButton.FlatAppearance.BorderColor = UiTheme.ButtonBorder;
         _resumeButton.Enabled = false;
-        _resumeButton.Click += (_, _) => ResumeSelectedNavigation();
+        _resumeButton.Click += (_, _) => ResumeOrJoinDispatchSelectedRobot();
 
         fleetRow2.Controls.AddRange(new Control[] { _addRobotButton, _resumeButton });
 
@@ -1301,7 +1426,7 @@ public sealed class MainForm : Form
 
         _fleetHintLabel.AutoSize = false;
         _fleetHintLabel.ForeColor = UiTheme.Muted;
-        _fleetHintLabel.Font = new Font("Microsoft YaHei UI", 8.5f);
+        _fleetHintLabel.Font = new Font("Microsoft YaHei UI", 9.5f);
         _fleetHintLabel.TextAlign = ContentAlignment.MiddleLeft;
         _fleetHintLabel.Dock = DockStyle.Bottom;
         _fleetHintLabel.Height = 22;
@@ -1322,8 +1447,8 @@ public sealed class MainForm : Form
         fleetBody.Controls.Add(_fleetHintLabel);
         fleetSection.Controls.Add(fleetBody);
 
-        // ── 4. 车队列表下方的实时调度与寻路状态监控栏 ────────
-        var monitorSection = new SectionPanel("调度与寻路监控")
+        // ── 4. 车队列表下方的实时调度与产能监控面板 ────────
+        var monitorSection = new SectionPanel("调度与综合监控")
         {
             Dock = DockStyle.Fill,
             Margin = new Padding(0),
@@ -1334,6 +1459,7 @@ public sealed class MainForm : Form
             Dock = DockStyle.Fill,
             BackColor = UiTheme.Sunken,
             Padding = new Padding(6, 4, 6, 4),
+            AutoScroll = false,
         };
         monitorBox.Paint += (_, e) =>
         {
@@ -1341,86 +1467,19 @@ public sealed class MainForm : Form
             e.Graphics.DrawRectangle(pen, 0, 0, monitorBox.Width - 1, monitorBox.Height - 1);
         };
 
-        // 行 1：寻路规划实时状态
-        var pathRow = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Top,
-            Height = 24,
-            FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = false,
-            BackColor = Color.Transparent,
-            Margin = new Padding(0, 0, 0, 2),
-        };
-        var pathTag = new Label
-        {
-            Text = "寻路",
-            ForeColor = Color.White,
-            BackColor = UiTheme.AccentBlue,
-            Font = new Font("Microsoft YaHei UI", 7.5f, FontStyle.Bold),
-            TextAlign = ContentAlignment.MiddleCenter,
-            Size = new Size(34, 18),
-            Margin = new Padding(0, 3, 6, 0),
-        };
-        _sidePathStatus.Font = new Font("Microsoft YaHei UI", 8.25f);
-        _sidePathStatus.ForeColor = UiTheme.Text;
-        _sidePathStatus.AutoSize = true;
-        _sidePathStatus.Margin = new Padding(0, 3, 0, 0);
-        pathRow.Controls.AddRange(new Control[] { pathTag, _sidePathStatus });
+        // 板块 1：核心产能
+        var prodGroup = CreateMonitorGroup("产能", UiTheme.Success, _prodThroughputValue, _prodThroughputDetail);
+        // 板块 2：机器人运行
+        var robotGroup = CreateMonitorGroup("车辆", UiTheme.AccentBlue, _prodRobotStatusValue, _prodRobotTimeDetail);
+        // 板块 3：任务周期
+        var cycleGroup = CreateMonitorGroup("周期", UiTheme.AccentOrange, _prodCycleQuantiles, _prodCycleDetail);
+        // 板块 4：交通调度
+        var trafficGroup = CreateMonitorGroup("交通", Color.FromArgb(0x60, 0x62, 0x66), _prodTrafficWait, _prodTrafficDetail);
 
-        // 行 2：交通调度实时状态
-        var fleetRow = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Top,
-            Height = 24,
-            FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = false,
-            BackColor = Color.Transparent,
-            Margin = new Padding(0, 0, 0, 2),
-        };
-        var fleetTag = new Label
-        {
-            Text = "调度",
-            ForeColor = Color.White,
-            BackColor = UiTheme.AccentOrange,
-            Font = new Font("Microsoft YaHei UI", 7.5f, FontStyle.Bold),
-            TextAlign = ContentAlignment.MiddleCenter,
-            Size = new Size(34, 18),
-            Margin = new Padding(0, 3, 6, 0),
-        };
-        _sideFleetStatus.Font = new Font("Microsoft YaHei UI", 8.25f);
-        _sideFleetStatus.ForeColor = UiTheme.Text;
-        _sideFleetStatus.AutoSize = true;
-        _sideFleetStatus.Margin = new Padding(0, 3, 0, 0);
-        fleetRow.Controls.AddRange(new Control[] { fleetTag, _sideFleetStatus });
-
-        // 行 3：车队生产与运行统计
-        var statRow = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Top,
-            Height = 24,
-            FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = false,
-            BackColor = Color.Transparent,
-        };
-        var statTag = new Label
-        {
-            Text = "统计",
-            ForeColor = Color.White,
-            BackColor = Color.FromArgb(0x60, 0x62, 0x66),
-            Font = new Font("Microsoft YaHei UI", 7.5f, FontStyle.Bold),
-            TextAlign = ContentAlignment.MiddleCenter,
-            Size = new Size(34, 18),
-            Margin = new Padding(0, 3, 6, 0),
-        };
-        _sideStatStatus.Font = new Font("Microsoft YaHei UI", 8.25f);
-        _sideStatStatus.ForeColor = UiTheme.Muted;
-        _sideStatStatus.AutoSize = true;
-        _sideStatStatus.Margin = new Padding(0, 3, 0, 0);
-        statRow.Controls.AddRange(new Control[] { statTag, _sideStatStatus });
-
-        monitorBox.Controls.Add(statRow);
-        monitorBox.Controls.Add(fleetRow);
-        monitorBox.Controls.Add(pathRow);
+        monitorBox.Controls.Add(trafficGroup);
+        monitorBox.Controls.Add(cycleGroup);
+        monitorBox.Controls.Add(robotGroup);
+        monitorBox.Controls.Add(prodGroup);
         monitorSection.Controls.Add(monitorBox);
 
         // ── 5. 贴在最下方的极简提示 ────────────────────────
@@ -1429,13 +1488,13 @@ public sealed class MainForm : Form
             Dock = DockStyle.Fill,
             Text = "提示：W/A/S/D 方向键行驶 · 单击空白设目的地 · 滚轮缩放",
             ForeColor = Color.FromArgb(0x90, 0x93, 0x99),
-            Font = new Font("Microsoft YaHei UI", 8f),
+            Font = new Font("Microsoft YaHei UI", 9.5f),
             TextAlign = ContentAlignment.MiddleCenter,
             BackColor = Color.Transparent,
             Margin = new Padding(0),
         };
 
-        // 采用 TableLayoutPanel 严格分区：运动(188) + 车队控制(118) + 车队卡片(100%) + 监控栏(124) + 底部提示(22)
+        // 采用 TableLayoutPanel 严格分区：运动(225) + 车队控制(146) + 车队卡片(100%) + 综合监控(296) + 底部提示(24)
         var layout = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
@@ -1445,11 +1504,11 @@ public sealed class MainForm : Form
             Padding = new Padding(0),
         };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 188f)); // 运动与寻路
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 118f)); // 车队控制
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 225f)); // 运动与寻路
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 146f)); // 车队控制
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));  // 车队卡片列表（可滚动）
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 124f)); // 实时调度与寻路监控
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 22f));  // 最下方贴边微型操作提示
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 296f)); // 调度与综合监控（四大独立板块）
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 24f));  // 最下方贴边微型操作提示
 
         layout.Controls.Add(motionSection, 0, 0);
         layout.Controls.Add(fleetControlSection, 0, 1);
@@ -1476,7 +1535,8 @@ public sealed class MainForm : Form
         {
             SizingGrip = false,
             BackColor = Color.FromArgb(0xF7, 0xF8, 0xFA),
-            Padding = new Padding(8, 2, 8, 2),
+            Padding = new Padding(10, 4, 10, 4),
+            Font = new Font("Microsoft YaHei UI", 10f),
         };
         status.Items.Add(_mapLabel);
         status.Items.Add(_pathLabel);
@@ -1526,7 +1586,8 @@ public sealed class MainForm : Form
         input.Maximum = maximum;
         input.Increment = increment;
         input.Value = value;
-        input.Width = 76;
+        input.Width = 84;
+        input.Font = new Font("Microsoft YaHei UI", 10.5f);
         input.BackColor = UiTheme.Sunken;
         input.ForeColor = UiTheme.Text;
         input.BorderStyle = BorderStyle.FixedSingle;
@@ -1539,10 +1600,10 @@ public sealed class MainForm : Form
     /// </summary>
     private static Button CreateButton(string text, Color accent, bool primary = false)
     {
-        var font = new Font("Microsoft YaHei UI", 9f, primary ? FontStyle.Bold : FontStyle.Regular);
+        var font = new Font("Microsoft YaHei UI", 10.5f, primary ? FontStyle.Bold : FontStyle.Regular);
         var measured = TextRenderer.MeasureText(text, font);
-        var width = Math.Max(measured.Width + 28, text.Length > 3 ? 104 : 64);
-        var height = Math.Max(32, measured.Height + 12);
+        var width = Math.Max(measured.Width + 32, text.Length > 3 ? 120 : 76);
+        var height = Math.Max(36, measured.Height + 14);
 
         var button = new Button
         {
@@ -1760,7 +1821,9 @@ public sealed class MainForm : Form
             return;
         }
 
-        var robot = new Robot(nextId, _grid, start.Value, GridDirection.East);
+        var spawnWs = WarehouseLayout.FindWorkstation(start.Value);
+        var initialDir = spawnWs?.IsRightSide == true ? GridDirection.West : GridDirection.East;
+        var robot = new Robot(nextId, _grid, start.Value, initialDir);
         robot.SetObstacleMap(_map);
         robot.MaxSpeed = (double)_speedInput.Value;
         robot.Acceleration = (double)_accelInput.Value;
@@ -1798,7 +1861,13 @@ public sealed class MainForm : Form
             return;
         }
 
-        _traffic = new TrafficCoordinator(_grid, _map) { RoamEnabled = true, OneWayFlowEnabled = true };
+        _wesWorkflowSource ??= new WesWorkflowTaskSource(_grid, _map) { RoamAllowed = false };
+        _traffic = new TrafficCoordinator(_grid, _map)
+        {
+            RoamEnabled = true,
+            OneWayFlowEnabled = false,
+            TaskSource = _wesWorkflowSource
+        };
         _engine.Traffic = _traffic;
 
         if (_fleetRobots.Count == 0)
@@ -1812,7 +1881,7 @@ public sealed class MainForm : Form
         }
 
         _suppressMultiToggle = true;
-        _multiRoamCheck.Checked = true;
+        _multiRoamCheck.Checked = false;
         _suppressMultiToggle = false;
     }
 
@@ -2098,6 +2167,43 @@ public sealed class MainForm : Form
     }
 
     /// <summary>
+    /// 显式恢复选中机器人挂起的导航任务，或将闲置/已到达小车一键重新接入调度集群。
+    /// </summary>
+    private void ResumeOrJoinDispatchSelectedRobot()
+    {
+        var robot = _selectedRobot;
+        if (robot.HasSuspendedNavigation)
+        {
+            ResumeSelectedNavigation();
+            return;
+        }
+
+        // 一键将闲置、已到达或脱离漫游的小车重新激活接入 WES 调度池
+        EnsureMultiMode();
+        if (_traffic is not null)
+        {
+            _traffic.RoamEnabled = true;
+            var agent = _traffic.Agents.FirstOrDefault(a => a.Robot.Id == robot.Id);
+            if (agent is not null)
+            {
+                agent.RoamEnabled = true;
+                agent.Goal = null;
+                agent.WaitSteps = 0;
+                agent.YieldCooldownSteps = 0;
+                agent.WaitRetreatOpponentId = 0;
+            }
+        }
+
+        _goalCell = null;
+        _gridView.SetGoal(null);
+        _pathLabel.ForeColor = UiTheme.Success;
+        _pathLabel.Text = $"R{robot.Id:00} 已重新接入调度集群（随时响应 WES 派单）";
+
+        _gridView.Focus();
+        RefreshRobot();
+    }
+
+    /// <summary>
     /// 显式恢复选中机器人挂起的导航任务（唯一恢复入口：手动结束不会自动续航）。
     /// <para>
     /// 车仍在滑行时 <see cref="IRobot.ResumeNavigation"/> 只登记请求、返回不可达，
@@ -2166,13 +2272,16 @@ public sealed class MainForm : Form
         var snapshots = CollectSnapshots();
         _gridView.SetRobots(snapshots);
 
-        // 高亮 = 当前键盘控制对象：单车模式恒为 R01；多机模式高亮选中的那台
-        // （点选切换控制对象后，金色圈跟着走，用户一眼看清键盘在开谁）。
-        _gridView.SetHighlightedRobot(_selectedRobot.Snapshot.Id);
+        // 高亮 = 用户显式点选的小车：未点击前不默认高亮 R01，用户点击卡片或车辆后再显示高亮金色圈
+        int? highlightId = _hasUserSelectedRobot ? _selectedRobot.Snapshot.Id : null;
+        _gridView.SetHighlightedRobot(highlightId);
 
-        // 卡片列表与画布同源同帧：都用这一份快照口径的机器人集合，
-        // 卡片里的位置/目标/模式全部现场读自 IRobot，不另存状态。
-        _cardList.Update(EnumerateRobots(), _selectedRobot.Id, new RobotCardContext(_simRunning, _simPaused));
+        // 准星目标：仅在用户手动点击地图设定目的地时高亮显示；自动发放任务和巡航时无需在地图上标出准星
+        _gridView.SetGoal(_goalCell);
+
+        // 卡片列表与画布同源同帧：都用这一份快照口径的机器人集合
+        int selectedId = _hasUserSelectedRobot ? _selectedRobot.Id : 0;
+        _cardList.Update(EnumerateRobots(), selectedId, new RobotCardContext(_simRunning, _simPaused));
 
         UpdateStatus();
     }
@@ -2199,12 +2308,30 @@ public sealed class MainForm : Form
         _robotLabel.Text = $"缩放 {viewport.PixelsPerMeter:F1} px/m · 控制 R{selected.Id:00}"
             + (selected.HasSuspendedNavigation ? " · 导航已挂起（点「恢复导航」续跑）" : string.Empty);
 
-        // 恢复按钮只在「有挂起任务」时可用。手动结束后任务不会自动续航，
-        // 这个按钮就是唯一的恢复入口，因此它的可用性与挂起标记严格一一对应。
+        // 恢复按钮自适应状态：
+        // 1. 若被键盘手动打断挂起：显示【恢复导航】（亮蓝），用于断点续跑；
+        // 2. 若小车当前闲置待命或已到达：显示【接入调度】（翠绿），一键重新加入 WES 调度池；
+        // 3. 若正在自动导航巡航中：按钮置灰不可用。
         var suspended = selected.HasSuspendedNavigation;
-        if (_resumeButton.Enabled != suspended)
+        var isIdleOrArrived = !selected.IsStopped && (selected.Arrived || selected.NavigationDestination is null);
+
+        if (suspended)
         {
-            _resumeButton.Enabled = suspended;
+            _resumeButton.Enabled = true;
+            _resumeButton.Text = "恢复导航";
+            _resumeButton.ForeColor = UiTheme.AccentBlue;
+        }
+        else if (isIdleOrArrived)
+        {
+            _resumeButton.Enabled = true;
+            _resumeButton.Text = "接入调度";
+            _resumeButton.ForeColor = UiTheme.Success;
+        }
+        else
+        {
+            _resumeButton.Enabled = false;
+            _resumeButton.Text = "调度运行中";
+            _resumeButton.ForeColor = UiTheme.Muted;
         }
 
         // 多机状态：台数 + 最近仲裁事件 + 各车让行/限速原因摘要。
@@ -2235,10 +2362,18 @@ public sealed class MainForm : Form
         UpdateFleetHint();
 
         // 到达目标：把状态栏寻路提示染绿，作为「任务完成」的轻量回执。
-        // 细节读数（位置/速度/朝向/阶段）已全部由右侧卡片呈现，这里不再重复维护。
+        // 只有手动指定目的地到达时才清空 _goalCell 准星，并将小车任务标记重置为待命状态，无缝融入 WES 自动派单
         if (_goalCell is not null && selected.Arrived && _simRunning && selected.Mode == RobotMode.Auto)
         {
             _pathLabel.ForeColor = UiTheme.Success;
+            _goalCell = null; // 手动目的地到达后自动清除准星
+            _gridView.SetGoal(null);
+
+            if (_traffic?.Agents.FirstOrDefault(a => a.Robot.Id == selected.Id) is { } arrivedAgent)
+            {
+                arrivedAgent.Goal = null;
+                arrivedAgent.RoamEnabled = true;
+            }
         }
 
         // 同步右侧监控面板状态
@@ -2285,6 +2420,163 @@ public sealed class MainForm : Form
         {
             _sideStatStatus.Text = _statLabel.Text;
         }
+
+        SyncProductionStatus();
+    }
+
+    /// <summary>
+    /// 刷新右侧「产能」行：全队合计产能、周期与样本数。
+    /// <para>
+    /// <b>口径固定为全队合计。</b>产能 = 最近一段仿真时间内全队完成的周期数折算到每分钟，
+    /// 分母是仿真时间而非墙钟——同一份代码在不同负载的机器上跑，墙钟产能会差好几倍，
+    /// 而仿真产能可复现。人工诱导的显式任务不产生周期事件，因此天然不计入。
+    /// </para>
+    /// <para>
+    /// <b>为什么样本不足时要显式说明而不是显示 0.0：</b>刚启动时 0.0 会被误读成
+    /// 「系统产能为零」，而真实含义是「还没有足够样本来判断」。两者是完全不同的结论。
+    /// </para>
+    /// </summary>
+    private static Panel CreateMonitorGroup(string tag, Color tagColor, Label primaryLabel, Label detailLabel)
+    {
+        var box = new Panel
+        {
+            Dock = DockStyle.Top,
+            Height = 54,
+            BackColor = Color.FromArgb(0xFB, 0xFC, 0xFD),
+            Padding = new Padding(6, 4, 6, 3),
+            Margin = new Padding(0, 0, 0, 4),
+        };
+        box.Paint += (_, e) =>
+        {
+            using var pen = new Pen(UiTheme.Line);
+            e.Graphics.DrawRectangle(pen, 0, 0, box.Width - 1, box.Height - 1);
+        };
+
+        var row1 = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            Height = 24,
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = false,
+            BackColor = Color.Transparent,
+            Margin = new Padding(0),
+        };
+        var badge = new Label
+        {
+            Text = tag,
+            ForeColor = Color.White,
+            BackColor = tagColor,
+            Font = new Font("Microsoft YaHei UI", 9f, FontStyle.Bold),
+            TextAlign = ContentAlignment.MiddleCenter,
+            Size = new Size(42, 20),
+            Margin = new Padding(0, 1, 8, 0),
+        };
+        primaryLabel.AutoSize = true;
+        primaryLabel.Font = new Font("Microsoft YaHei UI", 11f, FontStyle.Bold);
+        primaryLabel.ForeColor = UiTheme.Text;
+        primaryLabel.Margin = new Padding(0, 0, 0, 0);
+        row1.Controls.AddRange(new Control[] { badge, primaryLabel });
+
+        detailLabel.Dock = DockStyle.Top;
+        detailLabel.Height = 22;
+        detailLabel.Font = new Font("Microsoft YaHei UI", 9.5f);
+        detailLabel.ForeColor = UiTheme.Muted;
+        detailLabel.Margin = new Padding(0, 1, 0, 0);
+        detailLabel.TextAlign = ContentAlignment.MiddleLeft;
+
+        box.Controls.Add(detailLabel);
+        box.Controls.Add(row1);
+        return box;
+    }
+
+    private void SyncProductionStatus()
+    {
+        if (_traffic is null)
+        {
+            _prodThroughputValue.Text = "单车模式 · 未接入调度统计";
+            _prodThroughputValue.ForeColor = UiTheme.Muted;
+            _prodThroughputDetail.Text = "启动多机车队后开始统计全队产能与指标";
+            _prodRobotStatusValue.Text = "单机独立运行";
+            _prodRobotTimeDetail.Text = "--";
+            _prodCycleQuantiles.Text = "--";
+            _prodCycleDetail.Text = "--";
+            _prodTrafficWait.Text = "--";
+            _prodTrafficDetail.Text = "--";
+            return;
+        }
+
+        // 口径判定：业务单据与仿真动线双口径并存。
+        // 1. 若业务有产出而仿真无产出 -> 以业务为主
+        // 2. 若仿真有产出而业务无产出 -> 以仿真为主
+        // 3. 若两者均有产出（混合运行） -> 汇总兼顾两方件数，绝不互相遮蔽
+        // 4. 若两者均无产出 -> 默认看仿真，标签标明就绪，绝不虚假显示"(业务)"
+        var business = _traffic.Production.Snapshot(ProductionCycleSource.Business);
+        var simulated = _traffic.Production.Snapshot(ProductionCycleSource.Simulated);
+
+        ProductionSnapshot snapshot;
+        string sourceLabel;
+
+        if (business.TotalCompleted > 0 && simulated.TotalCompleted == 0)
+        {
+            snapshot = business;
+            sourceLabel = "业务工单";
+        }
+        else if (simulated.TotalCompleted > 0 && business.TotalCompleted == 0)
+        {
+            snapshot = simulated;
+            sourceLabel = "仿真动线";
+        }
+        else if (business.TotalCompleted > 0 && simulated.TotalCompleted > 0)
+        {
+            snapshot = business.TotalCompleted >= simulated.TotalCompleted ? business : simulated;
+            sourceLabel = $"业务{business.TotalCompleted}·仿真{simulated.TotalCompleted}";
+        }
+        else
+        {
+            snapshot = simulated;
+            sourceLabel = _wesWorkflowSource is { PendingCount: > 0 } || _traffic.RoamEnabled ? "等待完成" : "就绪待命";
+        }
+
+        // 1. 核心产能
+        if (snapshot.IsSampling)
+        {
+            _prodThroughputValue.Text = $"采样中 (已运行 {snapshot.ElapsedSimSeconds:F0}s / 60s)";
+            _prodThroughputValue.ForeColor = UiTheme.AccentYellow;
+        }
+        else
+        {
+            _prodThroughputValue.Text = $"{snapshot.TasksPerMinute:F1} 件/分";
+            _prodThroughputValue.ForeColor = snapshot.TasksPerMinute > 0 ? UiTheme.Success : UiTheme.Muted;
+        }
+
+        _prodThroughputDetail.Text = $"累计: {snapshot.CumulativeTasksPerMinute:F1}件/分 · 单机: {snapshot.TasksPerMinutePerRobot:F1}件/分/台 · 60s内: {snapshot.CompletedInShortWindow}件 ({sourceLabel})";
+
+        // 2. 机器人运行情况
+        _prodRobotStatusValue.Text = $"投入 {snapshot.ActiveRobotCount} / 注册 {snapshot.RegisteredRobotCount} 台";
+        _prodRobotStatusValue.ForeColor = snapshot.ActiveRobotCount > 0 ? UiTheme.Text : UiTheme.Muted;
+        _prodRobotTimeDetail.Text = $"60s投入: {snapshot.WindowRobotSeconds:F0}台·秒 · 累计投入: {snapshot.TotalRobotSeconds:F0}台·秒";
+
+        // 3. 任务周期
+        if (!snapshot.HasEnoughWindowSamples)
+        {
+            _prodCycleQuantiles.Text = $"样本不足 ({snapshot.WindowSampleCount}/{ProductionSnapshot.MinimumSamplesForConclusion})";
+            _prodCycleQuantiles.ForeColor = UiTheme.Muted;
+        }
+        else
+        {
+            _prodCycleQuantiles.Text = $"P50: {snapshot.WindowP50CycleSeconds:F1}s · P90: {snapshot.WindowP90CycleSeconds:F1}s";
+            _prodCycleQuantiles.ForeColor = UiTheme.AccentOrange;
+        }
+
+        _prodCycleDetail.Text = $"60s均值: {(snapshot.WindowSampleCount > 0 ? $"{snapshot.WindowAverageCycleSeconds:F1}s" : "--")} · 累计完成: {snapshot.TotalCompleted}件 (均值 {snapshot.AverageCycleSeconds:F1}s)";
+
+        // 4. 交通调度统计
+        _prodTrafficWait.Text = $"等待累计: {snapshot.TrafficStoppedSeconds:F1}s · 冲突停顿: {snapshot.TrafficConflictWaitCount}次";
+        _prodTrafficWait.ForeColor = snapshot.TrafficConflictWaitCount > 0 ? UiTheme.Text : UiTheme.Muted;
+
+        var arbText = snapshot.ArbitrationCount > 0 ? $"仲裁 {snapshot.ArbitrationCount}次 · " : "";
+        var waitText = $"等待 {_traffic.WaitingCount}台";
+        _prodTrafficDetail.Text = $"{arbText}{waitText} · {(string.IsNullOrWhiteSpace(_pathLabel.Text) ? "寻路就绪" : _pathLabel.Text)}";
     }
 
     /// <summary>
@@ -2328,6 +2620,7 @@ public sealed class MainForm : Form
     {
         _menuStrip.BackColor = UiTheme.HeaderBackground;
         _menuStrip.ForeColor = Color.White;
+        _menuStrip.Font = new Font("Microsoft YaHei UI", 10f);
         _menuStrip.Padding = new Padding(0, 2, 0, 2);
         _menuStrip.Renderer = new ToolStripProfessionalRenderer(new HeaderColorTable());
 
@@ -2569,10 +2862,12 @@ public sealed class MainForm : Form
     /// <para>
     /// <b>布局要点：</b>
     /// <list type="bullet">
-    ///   <item>工作台只在列 0 靠墙占一格（见 <see cref="WarehouseLayout"/>），不再吃两列；</item>
-    ///   <item>货架从列 10 才开始，列 1~9 全部留作工作台到货架之间的活动通道；</item>
-    ///   <item>每段货架由「短货架块」组成，行向长度由 2 格压到 2 格以内并加大行距，
-    ///         让货架通道更宽阔、进出货架更容易。</item>
+    ///   <item>工作台只在列 0 靠墙占一格（见 <see cref="WarehouseLayout"/>），列 1~5 留作宽敞的工位进出与排队缓冲广场；</item>
+    ///   <item>货架是规则的 4 列 × 5 行矩阵：每个货架块宽 4 列、高 2 行，块间纵向通道 3 列、横向通道 2 行；
+    ///         货架从列 6 开始（扩宽站前空地防死锁），到列 33 结束（列 34~35 留 2 列右边道）；</item>
+    ///   <item>货架严格收敛在 Row 3 ~ Row 20 之内，与顶部（Row 0）和底部（Row 23）休息区泊位之间
+    ///         各留出两整行空场，货架与休息区不可能贴合；</item>
+    ///   <item>因此 Row 1~2 / Row 21~22 始终全宽贯通，泊位里的车可以垂直直出直入。</item>
     /// </list>
     /// </para>
     /// </summary>
@@ -2583,25 +2878,26 @@ public sealed class MainForm : Form
 
         // 1. 左侧工作台不作为物理障碍物（机器人可驶入，仅半透明着色标识）
 
-        // 2. 右侧短货架：列分块整体右移，起点从列 5 → 列 10，
-        //    把列 1~9 共 9 列全部让给「工作台 ↔ 货架」的活动空间。
+        // 2. 四组等宽货架列块（各 4 列），块间留 3 列纵向主通道，右侧留 2 列边道；
+        //    列 1~5 留作宽阔的工作台出入与排队缓冲广场。
         int[][] colBlocks = new int[][]
         {
-            new int[] { 10, 14 },
-            new int[] { 17, 21 },
-            new int[] { 24, 28 },
-            new int[] { 31, 34 }
+            new int[] { 6, 9 },
+            new int[] { 13, 16 },
+            new int[] { 20, 23 },
+            new int[] { 27, 30 }
         };
 
-        // 3. 短货架行对：每对只占 2 行，行间距拉大到 5 行（原为 3 行），
-        //    使货架通道更宽，小车进出货架作业时不再贴脸抢位。
+        // 3. 五组等宽短货架行对（各 2 行），行间留 2 行横向通道，上下各留 2 行边道。
+        //    货架下行止于 Row 20，Row 21~22 完整空出，把底部休息区（Row 23 泊位）与货架彻底断开；
+        //    顶部同理用 Row 1~2 把 Row 0 泊位隔开，两处都不会与货架相连。
         int[][] shelfPairs = new int[][]
         {
-            new int[] { 2, 3 },
+            new int[] { 3, 4 },
             new int[] { 7, 8 },
-            new int[] { 12, 13 },
-            new int[] { 17, 18 },
-            new int[] { 21, 22 }
+            new int[] { 11, 12 },
+            new int[] { 15, 16 },
+            new int[] { 19, 20 }
         };
 
         foreach (var cb in colBlocks)
@@ -2795,6 +3091,194 @@ public sealed class MainForm : Form
         }
 
         return best;
+    }
+
+    /// <summary>轮询分派指针，确保车队中每台小车被公平分配任务（Round-Robin）</summary>
+    private int _dispatchRoundRobinIndex = 0;
+
+    /// <summary>
+    /// 当前装载的网格定义（只读），供 WES 等外部模块推导合法作业格。
+    /// <para>
+    /// <b>为什么必须对外暴露：</b>地图可被用户载入替换，任何外部模块自己复制一份
+    /// 几何常量都迟早与真实地图漂移——WES 曾因此把目标派进货架内部，
+    /// 导致车辆寻路永久失败、单据悬在 active 里无法回收。
+    /// </para>
+    /// </summary>
+    public GridDefinition CurrentGrid => _grid;
+
+    /// <summary>当前装载的障碍图（只读），供 WES 等外部模块校验目标格可作业性。</summary>
+    public GridObstacleMap CurrentObstacleMap => _map;
+
+    /// <summary>
+    /// 反查某张外部工单当前由哪台车执行（未分配时返回 null）。
+    /// <para>
+    /// <b>为什么需要它：</b>WES 看板要回答的是「这单谁在搬」，而不是「这单送去哪个工位」。
+    /// 归属由协调器在派题时决定，只有 RCS 侧掌握，因此必须由这里对外提供，
+    /// 而不是让 WES 靠观察车辆运动去猜。
+    /// </para>
+    /// </summary>
+    public string? FindAssignedRobot(string taskId)
+    {
+        if (_wesWorkflowSource is null || !_wesWorkflowSource.TryGetTask(taskId, out var record) || record is null)
+        {
+            return null;
+        }
+
+        return record.AssignedRobotId is { } id ? $"AGV-{id:D2}" : null;
+    }
+
+    /// <summary>
+    /// 供外部系统（如 WES HTTP 接入）派发导航任务。
+    /// <para>
+    /// <b>接入原生五阶段工作流：</b>
+    /// 将 WES 任务入队到 <see cref="WesWorkflowTaskSource"/>。
+    /// 协调器自动在小车到达时驱动：
+    /// Phase 1 货架取货 → Phase 2 返程入口 → Phase 3 贴墙进站 → Phase 4 工位中心放货闭环。
+    /// 绝不在途强行打断小车，目标不漂移。
+    /// </para>
+    /// </summary>
+    public bool EnqueueWesTask(
+        string taskId,
+        GridPoint goal,
+        int workstationId = 0,
+        TaskKind kind = TaskKind.ShelfPick,
+        int priority = 1,
+        string? callbackUrl = null,
+        Action<int>? onArrived = null)
+    {
+        if (InvokeRequired)
+        {
+            var res = false;
+            Invoke(() => res = EnqueueWesTask(taskId, goal, workstationId, kind, priority, callbackUrl, onArrived));
+            return res;
+        }
+
+        // 确保工作流任务源已挂载
+        if (_wesWorkflowSource is null)
+        {
+            _wesWorkflowSource = new WesWorkflowTaskSource(_grid, _map) { RoamAllowed = false };
+            if (_traffic is not null)
+            {
+                _traffic.TaskSource = _wesWorkflowSource;
+                _traffic.RoamEnabled = true; // 开启协调器自驱动
+            }
+        }
+
+        if (onArrived is not null)
+        {
+            void OnCompleted(HttpTaskCompletedArgs args)
+            {
+                if (args.Task.TaskId == taskId)
+                {
+                    _wesWorkflowSource.TaskCompleted -= OnCompleted;
+                    onArrived.Invoke(args.RobotId);
+                }
+            }
+            _wesWorkflowSource.TaskCompleted += OnCompleted;
+        }
+
+        return _wesWorkflowSource.EnqueueTask(taskId, goal, workstationId, kind, priority, callbackUrl);
+    }
+
+    /// <summary>
+    /// 当小车执行完毕且无新任务时，自动指引到就近空闲的休息泊位（单进深并排泊位，绝不堵车）
+    /// </summary>
+    public void SendRobotToParkingIfIdle(IRobot robot)
+    {
+        if (robot.IsStopped || !robot.Arrived)
+        {
+            return;
+        }
+
+        // 如果该车已经在休息泊位上了，无需重复指引
+        if (ParkingLayout.IsParkingSlot(robot.CurrentCell))
+        {
+            return;
+        }
+
+        // 收集全场其他小车当前所在格与目标格（已占用的泊位）
+        var claimed = new HashSet<GridPoint>();
+        foreach (var r in EnumerateRobots())
+        {
+            if (r.Id != robot.Id)
+            {
+                claimed.Add(r.CurrentCell);
+                if (r.NavigationDestination is { } dest)
+                {
+                    claimed.Add(dest);
+                }
+            }
+        }
+
+        if (_traffic is not null)
+        {
+            foreach (var a in _traffic.Agents)
+            {
+                if (a.Robot.Id != robot.Id && a.Goal is { } g)
+                {
+                    claimed.Add(g);
+                }
+            }
+        }
+
+        // 为该小车分配合适的单进深独立泊位
+        var slot = ParkingLayout.PickAvailableSlot(robot.CurrentCell, claimed);
+        if (slot is { } parkingGoal)
+        {
+            robot.NavigateTo(parkingGoal);
+            if (_traffic is { } traffic && traffic.Agents.FirstOrDefault(a => a.Robot.Id == robot.Id) is { } agent)
+            {
+                agent.Goal = parkingGoal;
+                agent.WaitSteps = 0;
+            }
+        }
+    }
+
+    /// <summary>
+    /// 派发外部系统（如 WES）推送的单次业务任务。
+    /// </summary>
+    public void DispatchExternalTask(GridPoint goal, Action<int> onCompleted)
+    {
+        var startSim = _traffic?.SimSeconds ?? 0d;
+        var taskId = Guid.NewGuid().ToString("N");
+        EnqueueWesTask(
+            taskId,
+            goal,
+            workstationId: 0,
+            kind: TaskKind.ShelfPick,
+            priority: 1,
+            callbackUrl: null,
+            onArrived: robotId =>
+            {
+                ReportExternalTaskCompleted(robotId, startSim);
+                onCompleted(robotId);
+            });
+    }
+
+    /// <summary>
+    /// 记录一次外部业务任务完成（业务口径产能）。
+    /// <para>
+    /// 与协调器的仿真口径埋点分开：这里只在外部系统派发时调用，
+    /// 且口径标为 <see cref="ProductionCycleSource.Business"/>。
+    /// </para>
+    /// </summary>
+    private void ReportExternalTaskCompleted(int robotId, double startedAtSimSeconds)
+    {
+        if (_traffic is null)
+        {
+            return;
+        }
+
+        var nowSim = _traffic.SimSeconds;
+        var duration = Math.Max(0d, nowSim - startedAtSimSeconds);
+
+        _traffic.Production.OnCycleCompleted(new ProductionEvent(
+            SimSeconds: nowSim,
+            WallSeconds: nowSim,
+            RobotId: robotId,
+            Source: ProductionCycleSource.Business,
+            Kind: Rcs.Core.Tasks.TaskKind.Roam,
+            DurationSeconds: duration));
     }
 }
 

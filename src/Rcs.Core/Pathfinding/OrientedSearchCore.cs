@@ -227,15 +227,9 @@ internal static class OrientedSearchCore
     }
 
     /// <summary>
-    /// 仓储地图上的<b>工作台禁穿</b>判定：普通货运路径不得把工位当公共过道横穿。
-    /// <para>
-    /// <b>只对 36×24 仓储地图生效：</b>工作台是绝对格号坐标，若不判尺寸，
-    /// 30×30 等通用地图上同样格号会被误当成工位，导致无关寻路被迫绕路。
-    /// </para>
-    /// <para>
-    /// <b>允许的两种例外：</b>①目标是工位内部格（进站作业／回车放货）；
-    /// ②当前就在工位内部（驶出工位）。
-    /// </para>
+    /// 仓储地图上的<b>工作台禁穿</b>判定：
+    /// 工作台虽然在物理上不是硬障碍物，但只有小车交付货物进站和在工位出生出站时才可以经过工作台；
+    /// 寻路时绝不可以将工作台视为普通道路从上面走过。
     /// </summary>
     internal static bool IsWorkstationTransitBlocked(
         GridObstacleMap map, GridPoint from, GridPoint to, GridPoint goal)
@@ -245,13 +239,21 @@ internal static class OrientedSearchCore
             return false;
         }
 
-        if (!WarehouseLayout.IsWorkstationCell(to))
+        var toWs = WarehouseLayout.FindWorkstation(to);
+        if (toWs is null)
         {
             return false;
         }
 
-        // 目标是工位（进站）或已在工位（驶出）：属于合法作业进出。
-        return !WarehouseLayout.IsWorkstationCell(goal) && !WarehouseLayout.IsWorkstationCell(from);
+        // to 落在某个工作台内部：
+        // 只有两种情况合法：
+        // 1. 交付货物：本轮目的地 goal 正是该工作台内部，允许进入该目标工位；
+        // 2. 出生与驶离：当前所在格 from 就在该工作台内部，允许驶离。
+        // 其余任何情况（包括去其他工作台放货而路过本格、或者去货架/泊位普通穿行），一律视为阻挡！
+        bool isDeliverToThisWs = toWs.Contains(goal);
+        bool isExitFromThisWs = toWs.Contains(from);
+
+        return !(isDeliverToThisWs || isExitFromThisWs);
     }
 
     /// <summary>

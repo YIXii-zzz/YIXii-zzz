@@ -100,8 +100,8 @@ public sealed class GridViewControl : Control
 
     private bool _showClearance;
 
-    /// <summary>是否绘制剩余路径虚线；默认显示，工具栏可关。</summary>
-    private bool _showRoute = true;
+    /// <summary>是否绘制剩余路径虚线；默认关闭，工具栏可开。</summary>
+    private bool _showRoute = false;
 
     /// <summary>当前寻路算法名，用于给路径选择区分度高的配色。</summary>
     private string? _algorithmName;
@@ -509,7 +509,7 @@ public sealed class GridViewControl : Control
             return;
         }
 
-        Viewport.FitTo(ClientSize.Width, ClientSize.Height);
+        Viewport.FitTo(ClientSize.Width, ClientSize.Height, marginPixels: 20f);
         Invalidate();
         ViewChanged?.Invoke(this, EventArgs.Empty);
     }

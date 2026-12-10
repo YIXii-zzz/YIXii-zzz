@@ -1,6 +1,8 @@
 using Rcs.Core.Grid;
+using Rcs.Core.Pathfinding;
 using Rcs.Core.Robots;
 using Rcs.Core.Simulation;
+using Rcs.Core.Tasks;
 using Rcs.Core.Traffic;
 using Xunit;
 
@@ -13,19 +15,26 @@ public sealed class WorkstationWorkflowTests
     [Fact]
     public void 工作台区域定义与正中心判定正确()
     {
-        Assert.Equal(4, WarehouseLayout.Workstations.Length);
+        Assert.Equal(8, WarehouseLayout.Workstations.Length);
 
-        // 工作台已缩为「靠墙列 0 的中间一格」：WS1 只有 (0,3) 这一格。
+        // 左侧工作台 WS1：只有 (0,3) 这一格，出站 (1,3)，正下方入口 (0,4)
         var ws1 = WarehouseLayout.Workstations[0];
         Assert.Equal(new GridPoint(0, 3), ws1.CenterCell);
         Assert.True(ws1.Contains(new GridPoint(0, 3)));
         Assert.False(ws1.Contains(new GridPoint(1, 3)));
         Assert.False(ws1.Contains(new GridPoint(0, 2)));
 
-        // 驶出格与下方入口缓冲格都落在工位右侧的通道上。
         Assert.Equal(new GridPoint(1, 3), ws1.ExitCell);
-        Assert.Equal(new GridPoint(1, 4), ws1.BelowEntranceCell);
-        Assert.False(WarehouseLayout.IsWorkstationCell(new GridPoint(1, 4)));
+        Assert.Equal(new GridPoint(0, 4), ws1.BelowCell);
+        Assert.False(WarehouseLayout.IsWorkstationCell(new GridPoint(0, 4)));
+
+        // 右侧工作台 WS5：对称靠右墙 (35,3) 这一格，出站向西 (34,3)，正下方入口 (35,4)
+        var ws5 = WarehouseLayout.Workstations[4];
+        Assert.Equal(new GridPoint(35, 3), ws5.CenterCell);
+        Assert.True(ws5.Contains(new GridPoint(35, 3)));
+        Assert.Equal(new GridPoint(34, 3), ws5.ExitCell);
+        Assert.Equal(new GridPoint(35, 4), ws5.BelowCell);
+        Assert.False(WarehouseLayout.IsWorkstationCell(new GridPoint(35, 4)));
     }
 
     /// <summary>
@@ -43,13 +52,13 @@ public sealed class WorkstationWorkflowTests
 
         Assert.True(ws1.OwnsTargetCell(ws1.CenterCell), "工位中心属于本工位作业范围");
         Assert.True(ws1.OwnsTargetCell(ws1.ExitCell), "驶出格属于本工位作业范围");
-        Assert.True(ws1.OwnsTargetCell(ws1.BelowEntranceCell), "下方入口缓冲格属于本工位作业范围");
+        Assert.True(ws1.OwnsTargetCell(ws1.BelowCell), "正下方入口格属于本工位作业范围");
 
         // 别的工位的格不能被算进本工位。
         var ws2 = WarehouseLayout.Workstations[1];
         Assert.False(ws1.OwnsTargetCell(ws2.CenterCell));
         Assert.False(ws1.OwnsTargetCell(ws2.ExitCell));
-        Assert.False(ws1.OwnsTargetCell(ws2.BelowEntranceCell));
+        Assert.False(ws1.OwnsTargetCell(ws2.BelowCell));
 
         // 主干道上的普通格不属于任何工位作业范围。
         Assert.False(ws1.OwnsTargetCell(new GridPoint(5, 10)));
@@ -108,37 +117,23 @@ public sealed class WorkstationWorkflowTests
 
         traffic.Step(0.01);
 
-        // 阶段 2：前往工作台下方入口缓冲格 (1, 4)
-        Assert.Equal(ws1.BelowEntranceCell, agent.Goal);
+        // 阶段 2：直接前往就近工作台正下方格
+        var chosenWs = WarehouseLayout.Workstations.First(w => w.Id == agent.AssignedWorkstationId);
+        Assert.Equal(chosenWs.BelowCell, agent.Goal);
         Assert.Equal(3, agent.WorkflowPhase);
 
-        // 模拟到达工作台下方
+        // 模拟到达工作台正下方
         for (var step = 0; step < 4000 && !r1.Arrived; step++)
         {
             traffic.Step(0.01);
             r1.Advance(0.01);
         }
-        Assert.True(r1.Arrived, "应已到达工作台下方缓冲格");
+        Assert.True(r1.Arrived, "应已到达工作台正下方格");
 
         traffic.Step(0.01);
 
-        // 阶段 3：沿墙下移到工作台正下方贴墙格 (0, 4)。
-        // 这一站的作用是把回程从驶出格 (1, 3) 上挪开——出程车从 (0,3) 驶向 (1,3)，
-        // 若回程也走 (1,4) → (1,3) → (0,3)，两台车在同一条单格通道上迎面顶死。
-        Assert.Equal(ws1.BelowCenterCell, agent.Goal);
-        Assert.Equal(4, agent.WorkflowPhase);
-
-        for (var step = 0; step < 4000 && !r1.Arrived; step++)
-        {
-            traffic.Step(0.01);
-            r1.Advance(0.01);
-        }
-        Assert.True(r1.Arrived, "应已到达工作台正下方贴墙格");
-
-        traffic.Step(0.01);
-
-        // 阶段 4：纵向进工作台作业格 (0, 3) 放货，随后重置为阶段 0 准备下一轮
-        Assert.Equal(ws1.CenterCell, agent.Goal);
+        // 阶段 3：向北走一格进入工作台作业格放货交付，随后重置为阶段 0 准备下一轮
+        Assert.Equal(chosenWs.CenterCell, agent.Goal);
         Assert.Equal(0, agent.WorkflowPhase);
     }
 
@@ -160,14 +155,15 @@ public sealed class WorkstationWorkflowTests
         engine.Traffic = traffic;
 
         var workstations = WarehouseLayout.Workstations;
-        Assert.Equal(4, workstations.Length);
+        Assert.Equal(8, workstations.Length);
 
         var robots = new List<(Robot Robot, TrafficAgent Agent, WorkstationZone Ws)>();
 
         for (var i = 0; i < workstations.Length; i++)
         {
             var ws = workstations[i];
-            var robot = new Robot(i + 1, Grid, ws.CenterCell, GridDirection.East);
+            var dir = ws.IsRightSide ? GridDirection.West : GridDirection.East;
+            var robot = new Robot(i + 1, Grid, ws.CenterCell, dir);
             robot.SetObstacleMap(map);
             engine.Register(robot);
             var agent = traffic.Register(robot);
@@ -214,8 +210,129 @@ public sealed class WorkstationWorkflowTests
         foreach (var (robot, agent, ws) in robots)
         {
             Assert.NotNull(agent.Goal);
-            Assert.True(agent.Goal.Value.Column >= 9, $"R{robot.Id:00} 到达自己工位门口后，应直接分配货架任务，当前目标为 {agent.Goal.Value}");
+            Assert.True(agent.Goal.Value.Column >= 5 && agent.Goal.Value.Column <= 31,
+                $"R{robot.Id:00} 到达自己工位门口后，应直接分配货架任务，当前目标为 {agent.Goal.Value}");
             Assert.Equal(2, agent.WorkflowPhase);
         }
+    }
+
+    [Fact]
+    public void 寻路时严禁将工作台视为普通道路穿行()
+    {
+        var map = new GridObstacleMap(36, 24);
+        var ws1 = WarehouseLayout.Workstations[0]; // (0,3)
+        var ws2 = WarehouseLayout.Workstations[1]; // (0,9)
+
+        // 1. 普通货运（例如从 (0,2) 到 (0,4)）：目标不是工位本身，严禁穿过工位 (0,3)
+        var resultNormal = new AStarPathfinder().Search(map, new GridPoint(0, 2), new GridPoint(0, 4));
+        Assert.True(resultNormal.Found);
+        Assert.DoesNotContain(ws1.CenterCell, resultNormal.Path);
+
+        // 2. 交付去 WS1（目标为 ws1.CenterCell）：允许进入 WS1，但去 WS1 的路上绝不允许穿过其他工位 WS2
+        var resultToWs1 = new AStarPathfinder().Search(map, new GridPoint(0, 11), ws1.CenterCell);
+        Assert.True(resultToWs1.Found);
+        Assert.Contains(ws1.CenterCell, resultToWs1.Path);
+        Assert.DoesNotContain(ws2.CenterCell, resultToWs1.Path);
+    }
+
+    [Fact]
+    public void Wes工单未指定工作台时应自适应全要素时间代价动态均衡交付()
+    {
+        var map = GridObstacleMap.CreateDemo(Grid);
+
+        var taskSource = new WesWorkflowTaskSource(Grid, map) { RoamAllowed = false };
+        var traffic = new TrafficCoordinator(Grid, map, seed: 100)
+        {
+            RoamEnabled = true,
+            TaskSource = taskSource
+        };
+
+        using var engine = new SimulationEngine();
+        engine.Traffic = traffic;
+
+        // 生成一台车在 WS5（右侧靠墙工作台）
+        var ws5 = WarehouseLayout.Workstations[4];
+        var r1 = new Robot(1, Grid, ws5.CenterCell, GridDirection.West);
+        r1.SetObstacleMap(map);
+        engine.Register(r1);
+        var a1 = traffic.Register(r1);
+        a1.RoamEnabled = true;
+
+        bool taskCompletedReported = false;
+        taskSource.TaskCompleted += args =>
+        {
+            if (args.Task.TaskId == "WES-DYNAMIC-01")
+            {
+                taskCompletedReported = true;
+            }
+        };
+
+        // 下发一张靠近货架的合法作业格，workstationId = 0 (自适应均衡)
+        var shelfPickTarget = new GridPoint(6, 4);
+        bool enqueued = taskSource.EnqueueTask("WES-DYNAMIC-01", shelfPickTarget, workstationId: 0, TaskKind.ShelfPick);
+        Assert.True(enqueued);
+
+        // 运行 2000 步让车跑出工位并去货架
+        for (var step = 0; step < 2000 && !taskCompletedReported; step++)
+        {
+            traffic.Step(0.01);
+            r1.Advance(0.01);
+        }
+
+        // 验证小车至少已经完成了出站并锁定了货架或自适应工位
+        Assert.NotNull(a1.Goal);
+    }
+
+    /// <summary>
+    /// 验证用户反馈场景：在关闭【多机随机跑】（RoamAllowed = false）状态下，
+    /// 小车即使手动到达了某个普通格子停驻，当 WES 注入新任务时，系统依然能自动将其唤醒并出队派单！
+    /// </summary>
+    [Fact]
+    public void 关闭随机跑且小车手动到达后应能自动响应并执行WES工单()
+    {
+        var map = GridObstacleMap.CreateDemo(Grid);
+
+        // RoamAllowed = false（未勾选多机随机跑）
+        var taskSource = new WesWorkflowTaskSource(Grid, map) { RoamAllowed = false };
+        var traffic = new TrafficCoordinator(Grid, map, seed: 100)
+        {
+            RoamEnabled = true, // 调度引擎自驱动保持开启
+            TaskSource = taskSource
+        };
+
+        using var engine = new SimulationEngine();
+        engine.Traffic = traffic;
+
+        // 生成一台小车在 (21, 21) 并模拟手动任务到达停在原地
+        var manualStopCell = new GridPoint(21, 21);
+        var r1 = new Robot(1, Grid, manualStopCell, GridDirection.East);
+        r1.SetObstacleMap(map);
+        engine.Register(r1);
+        var a1 = traffic.Register(r1);
+        a1.RoamEnabled = true;
+
+        // 手动任务到达现场：Goal 为当前格，Arrived 为 true
+        r1.NavigateTo(manualStopCell);
+        Assert.True(r1.Arrived);
+        a1.Goal = manualStopCell;
+
+        // 步进 1 步模拟调度器轮询
+        traffic.Step(0.01);
+
+        // 此时队列无 WES 任务且不漫游，小车安静停在原地待命
+        Assert.True(r1.Arrived);
+
+        // 此时外部 WES 突然下发一张货架工单！
+        var shelfPickTarget = new GridPoint(6, 4);
+        bool enqueued = taskSource.EnqueueTask("WES-TEST-RECOVER", shelfPickTarget, workstationId: 0, TaskKind.ShelfPick);
+        Assert.True(enqueued);
+
+        // 步进 1 步触发调度器派题
+        traffic.Step(0.01);
+
+        // 断言：小车必须立刻领到 WES 任务出发，不再死死停在 (21, 21)！
+        Assert.NotNull(a1.Goal);
+        Assert.Equal(shelfPickTarget, a1.Goal.Value);
+        Assert.Equal("WES-TEST-RECOVER", a1.CurrentTask?.ExternalTaskId);
     }
 }

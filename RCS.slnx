@@ -1,6 +1,9 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Rcs.Contracts/Rcs.Contracts.csproj" />
     <Project Path="src/Rcs.Core/Rcs.Core.csproj" />
+    <Project Path="src/Rcs.Server/Rcs.Server.csproj" />
+    <Project Path="src/Rcs.Wes.Simulator/Rcs.Wes.Simulator.csproj" />
   </Folder>
   <Project Path="Rcs.UI/Rcs.UI.csproj" />
   <Folder Name="/Rcs.Tests/">
