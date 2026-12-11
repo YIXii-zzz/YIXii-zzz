@@ -9,9 +9,29 @@ using Rcs.Contracts.Responses;
 using Rcs.Core.Grid;
 using Rcs.Core.Tasks;
 using Rcs.Net;
+using Rcs.Net.Tcp;
 using Rcs.Net.Telemetry;
 
 namespace Rcs.UI.Forms;
+
+/// <summary>
+/// 任务下发通道。
+/// <para>
+/// 两条通道的差别不是「新/旧」，而是语义不同：
+/// <list type="bullet">
+///   <item><b>HTTP</b>：请求-响应，一问一答，连接用完即关。适合查询与偶发下发。</item>
+///   <item><b>TCP</b>：长连接，双向持续通信，可主动推送报工。适合任务流持续下发。</item>
+/// </list>
+/// </para>
+/// </summary>
+public enum TaskChannel
+{
+    /// <summary>HTTP 短连接。</summary>
+    Http,
+
+    /// <summary>TCP 长连接。</summary>
+    Tcp,
+}
 
 /// <summary>
 /// 仿真 WES（仓储执行系统）交互式可视化面板
@@ -36,6 +56,7 @@ public sealed class WesSimulatorForm : Form
     private NumericUpDown _numTargetY = null!;
     private NumericUpDown _numWs = null!;
     private ComboBox _cboTaskType = null!;
+    private ComboBox _cboChannel = null!;
     private NumericUpDown _numPriority = null!;
     private Button _btnSend = null!;
     private Button _btnAutoWave = null!;
@@ -46,6 +67,18 @@ public sealed class WesSimulatorForm : Form
 
     /// <summary>UDP 遥测接收端（5Hz 车队状态，来自 RCS）。</summary>
     private readonly FleetTelemetryReceiver _telemetryReceiver = new();
+
+    /// <summary>
+    /// TCP 任务通道客户端（长连接）。
+    /// <para>
+    /// 与 HTTP 客户端并存：面板上可选择本次任务走哪条通道，
+    /// 直观对照「短连接请求-响应」与「长连接持续推送」的差别。
+    /// </para>
+    /// </summary>
+    private readonly TcpTaskClient _tcpClient = new();
+
+    /// <summary>当前任务下发通道。</summary>
+    private TaskChannel _channel = TaskChannel.Http;
 
     /// <summary>车辆状态面板刷新定时器（UI 线程，200ms）。</summary>
     private readonly System.Windows.Forms.Timer _fleetUiTimer = new();
@@ -58,9 +91,80 @@ public sealed class WesSimulatorForm : Form
         InitializeUi();
         StartCallbackServer();
         StartTelemetryReceiver();
+        StartTcpClient();
 
         _waveTimer.Interval = 800; // 优化为 800ms 高频节奏，保证仓储订单源源不断
         _waveTimer.Tick += (_, _) => SendRandomTask();
+    }
+
+    /// <summary>
+    /// 启动 TCP 长连接客户端，并把收到的受理/报工消息写进日志与看板。
+    /// </summary>
+    private void StartTcpClient()
+    {
+        _tcpClient.Connected += () =>
+        {
+            if (!IsHandleCreated || IsDisposed) return;
+            BeginInvoke(() => Log($"[TCP Client] ✔ 已连接 RCS 任务通道 tcp://127.0.0.1:{RcsEndpoints.TcpTaskPort}"));
+        };
+
+        _tcpClient.Disconnected += reason =>
+        {
+            if (!IsHandleCreated || IsDisposed) return;
+            BeginInvoke(() => Log($"[TCP Client] ✖ {reason}"));
+        };
+
+        _tcpClient.TaskAccepted += ack =>
+        {
+            if (!IsHandleCreated || IsDisposed) return;
+            BeginInvoke(() => HandleTcpAccepted(ack));
+        };
+
+        _tcpClient.TaskReported += report =>
+        {
+            if (!IsHandleCreated || IsDisposed) return;
+            BeginInvoke(() => HandleTaskCompleted(report));
+        };
+
+        _tcpClient.ServerError += msg =>
+        {
+            if (!IsHandleCreated || IsDisposed) return;
+            BeginInvoke(() => Log($"[TCP Client] 服务端错误: {msg}"));
+        };
+
+        _tcpClient.Start();
+    }
+
+    /// <summary>处理 TCP 受理回执：更新看板状态与执行车辆。</summary>
+    private void HandleTcpAccepted(TaskAcceptedMessage ack)
+    {
+        Log($"[TCP Client] <- 受理回执: {ack.TaskId} accepted={ack.Accepted}" +
+            (ack.AssignedRobotId is null ? "" : $" robot={ack.AssignedRobotId}") +
+            (ack.RejectReason is null ? "" : $" reason={ack.RejectReason}"));
+
+        foreach (DataGridViewRow row in _gridOrders.Rows)
+        {
+            if (row.Cells["TaskId"].Value?.ToString() != ack.TaskId)
+            {
+                continue;
+            }
+
+            if (ack.Accepted)
+            {
+                row.Cells["Status"].Value = ack.AssignedRobotId is null ? "Pending" : "Assigned";
+                if (ack.AssignedRobotId is not null)
+                {
+                    row.Cells["Robot"].Value = ack.AssignedRobotId;
+                }
+            }
+            else
+            {
+                row.Cells["Status"].Value = "Rejected";
+                row.DefaultCellStyle.BackColor = Color.FromArgb(255, 230, 230);
+            }
+
+            break;
+        }
     }
 
     /// <summary>
@@ -267,10 +371,26 @@ public sealed class WesSimulatorForm : Form
         };
         _btnAutoWave.Click += (_, _) => ToggleAutoWave();
 
+        var lblChannel = new Label { Text = "下发通道:", Location = new Point(475, 121), AutoSize = true };
+        _cboChannel = new ComboBox
+        {
+            Location = new Point(560, 117),
+            Width = 150,
+            DropDownStyle = ComboBoxStyle.DropDownList,
+        };
+        _cboChannel.Items.AddRange(new object[] { "HTTP (短连接)", "TCP (长连接)" });
+        _cboChannel.SelectedIndex = 0;
+        _cboChannel.SelectedIndexChanged += (_, _) =>
+        {
+            _channel = _cboChannel.SelectedIndex == 1 ? TaskChannel.Tcp : TaskChannel.Http;
+            Log($"[WES] 任务下发通道切换为 {_channel}");
+        };
+
         grpConfig.Controls.AddRange(new Control[]
         {
             _lblStatus, lblX, _numTargetX, lblY, _numTargetY, lblWs, _numWs,
-            lblType, _cboTaskType, lblPri, _numPriority, _btnSend, _btnAutoWave
+            lblType, _cboTaskType, lblPri, _numPriority, _btnSend, _btnAutoWave,
+            lblChannel, _cboChannel
         });
         topPanel.Controls.Add(grpConfig);
 
@@ -526,6 +646,31 @@ public sealed class WesSimulatorForm : Form
         // 插入表格
         int rowIdx = _gridOrders.Rows.Add(taskId, type.ToString(), $"({target.X},{target.Y})", ws, "-", "Sending", "-");
         var row = _gridOrders.Rows[rowIdx];
+
+        // TCP 通道：长连接直写，不等 HTTP 往返。
+        // 受理结果由服务端经同一连接异步回传（HandleTcpAccepted 更新看板）。
+        if (_channel == TaskChannel.Tcp)
+        {
+            if (!_tcpClient.IsConnected)
+            {
+                row.Cells["Status"].Value = "NoConnection";
+                row.DefaultCellStyle.BackColor = Color.FromArgb(255, 230, 230);
+                Log($"[TCP Client] 连接未就绪，无法下发 {taskId}");
+                return;
+            }
+
+            var ok = _tcpClient.SendTask(req);
+            if (ok)
+            {
+                Log($"[TCP Client] -> {taskId} 已写入长连接 tcp://127.0.0.1:{RcsEndpoints.TcpTaskPort}");
+                return;
+            }
+
+            row.Cells["Status"].Value = "SendFailed";
+            row.DefaultCellStyle.BackColor = Color.FromArgb(255, 230, 230);
+            Log($"[TCP Client] 写入失败: {taskId}");
+            return;
+        }
 
         Log($"[HTTP Client] POST -> {RcsBaseUrl}/api/v1/tasks | TaskId: {taskId}, Target: ({target.X},{target.Y})");
 
@@ -801,6 +946,7 @@ public sealed class WesSimulatorForm : Form
         _fleetUiTimer.Stop();
         _telemetryReceiver.FrameReceived -= OnTelemetryFrameReceived;
         _telemetryReceiver.Dispose();
+        _tcpClient.Dispose();
         _isListening = false;
         try { _listener.Stop(); } catch { }
         _httpClient.Dispose();
