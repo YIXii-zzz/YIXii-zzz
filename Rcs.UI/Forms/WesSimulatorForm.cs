@@ -8,6 +8,8 @@ using Rcs.Contracts.Requests;
 using Rcs.Contracts.Responses;
 using Rcs.Core.Grid;
 using Rcs.Core.Tasks;
+using Rcs.Net;
+using Rcs.Net.Telemetry;
 
 namespace Rcs.UI.Forms;
 
@@ -38,18 +40,167 @@ public sealed class WesSimulatorForm : Form
     private Button _btnSend = null!;
     private Button _btnAutoWave = null!;
     private DataGridView _gridOrders = null!;
+    private DataGridView _gridFleet = null!;
+    private Label _lblTelemetryState = null!;
     private ListBox _lstLogs = null!;
 
-    private const string RcsBaseUrl = "http://127.0.0.1:5000";
-    private const string CallbackPrefix = "http://127.0.0.1:5100/api/wes/callback/task-report/";
+    /// <summary>UDP 遥测接收端（5Hz 车队状态，来自 RCS）。</summary>
+    private readonly FleetTelemetryReceiver _telemetryReceiver = new();
+
+    /// <summary>车辆状态面板刷新定时器（UI 线程，200ms）。</summary>
+    private readonly System.Windows.Forms.Timer _fleetUiTimer = new();
+
+    private const string RcsBaseUrl = RcsEndpoints.RestBaseUrl;
+    private const string CallbackPrefix = RcsEndpoints.WesCallbackListenPrefix;
 
     public WesSimulatorForm()
     {
         InitializeUi();
         StartCallbackServer();
+        StartTelemetryReceiver();
 
         _waveTimer.Interval = 800; // 优化为 800ms 高频节奏，保证仓储订单源源不断
         _waveTimer.Tick += (_, _) => SendRandomTask();
+    }
+
+    /// <summary>
+    /// 启动 UDP 遥测接收。
+    /// <para>
+    /// <b>为什么只订阅不收发送：</b>WES 是遥测的<b>消费方</b>。让它反向发送毫无业务意义，
+    /// 还会引入「谁是权威状态源」的歧义。单向流动是这套协议的基本契约。
+    /// </para>
+    /// </summary>
+    private void StartTelemetryReceiver()
+    {
+        _telemetryReceiver.FrameReceived += OnTelemetryFrameReceived;
+
+        try
+        {
+            _telemetryReceiver.Start();
+            Log($"[UDP Client] 遥测监听已启动: udp://127.0.0.1:{_telemetryReceiver.ListenPort} (5Hz)");
+        }
+        catch (Exception ex)
+        {
+            // 端口被占用等情况不应阻断整个 WES 控制台——降级为「无遥测」而非崩溃。
+            Log($"[UDP Client 告警] 遥测监听启动失败: {ex.Message}");
+        }
+
+        _fleetUiTimer.Interval = 200;
+        _fleetUiTimer.Tick += (_, _) => RefreshFleetPanel();
+        _fleetUiTimer.Start();
+    }
+
+    /// <summary>
+    /// 收到一帧遥测（在 socket 线程上），封送回 UI 线程刷新面板。
+    /// <para>这里不直接刷控件：跨线程改控件会抛异常，也会让报文密集时 UI 卡死。</para>
+    /// </summary>
+    private void OnTelemetryFrameReceived(IReadOnlyList<RobotTelemetry> robots)
+    {
+        // 面板由 _fleetUiTimer 定时整体重绘，这里只做计数，避免每帧都排队 BeginInvoke。
+        Interlocked.Increment(ref _telemetryFrameCount);
+    }
+
+    private long _telemetryFrameCount;
+
+    /// <summary>
+    /// 重绘车辆状态面板。
+    /// </summary>
+    private void RefreshFleetPanel()
+    {
+        if (_gridFleet.IsDisposed)
+        {
+            return;
+        }
+
+        var snapshot = _telemetryReceiver.GetSnapshot();
+        if (snapshot.Count == 0)
+        {
+            _lblTelemetryState.Text = "遥测: 等待 RCS 广播…（UDP 5003）";
+            _lblTelemetryState.ForeColor = Color.DimGray;
+            _gridFleet.Rows.Clear();
+            return;
+        }
+
+        var stale = snapshot.Any(s => s.IsStale);
+        if (stale)
+        {
+            // 明确提示「数据已失效」，而不是继续显示旧坐标——否则界面看起来一切正常。
+            _lblTelemetryState.Text = $"遥测: ⚠ 中断（已收 {_telemetryReceiver.TotalFramesReceived} 帧，数据超过 {FleetTelemetryReceiver.StaleTimeout.TotalSeconds:F0}s 未更新）";
+            _lblTelemetryState.ForeColor = Color.DarkOrange;
+        }
+        else
+        {
+            _lblTelemetryState.Text = $"遥测: ✔ 在线  已收 {_telemetryReceiver.TotalFramesReceived} 帧 / 丢弃 {_telemetryReceiver.TotalMalformedFrames} 畸形";
+            _lblTelemetryState.ForeColor = Color.FromArgb(46, 117, 89);
+        }
+
+        // 行数对齐：避免每帧 Clear+重建导致选中态与滚动位置丢失。
+        while (_gridFleet.Rows.Count < snapshot.Count)
+        {
+            _gridFleet.Rows.Add();
+        }
+
+        while (_gridFleet.Rows.Count > snapshot.Count)
+        {
+            _gridFleet.Rows.RemoveAt(_gridFleet.Rows.Count - 1);
+        }
+
+        for (var i = 0; i < snapshot.Count; i++)
+        {
+            var state = snapshot[i];
+            var t = state.Telemetry;
+            var row = _gridFleet.Rows[i];
+
+            row.Cells["FRobot"].Value = $"AGV-{t.RobotId:D2}";
+            row.Cells["FCell"].Value = state.IsStale ? "—" : $"({t.CellX},{t.CellY})";
+            row.Cells["FHeading"].Value = HeadingName(t.HeadingDegrees);
+            row.Cells["FSpeed"].Value = state.IsStale ? "—" : $"{t.SpeedCentimetersPerSecond / 100d:F2}";
+            row.Cells["FPhase"].Value = state.IsStale ? "—" : t.WorkflowPhase.ToString();
+            row.Cells["FWs"].Value = state.IsStale ? "—" : (t.AssignedWorkstationId == 0 ? "-" : t.AssignedWorkstationId.ToString());
+            row.Cells["FStatus"].Value = state.IsStale ? "遥测中断" : DescribeFlags(t.Flags);
+            row.Cells["FWait"].Value = state.IsStale ? "—" : t.WaitSteps.ToString();
+
+            row.DefaultCellStyle.ForeColor = state.IsStale ? Color.Gray : Color.Black;
+        }
+    }
+
+    private static string HeadingName(ushort degrees) => degrees switch
+    {
+        0 => "北",
+        90 => "东",
+        180 => "南",
+        270 => "西",
+        _ => $"{degrees}°",
+    };
+
+    private static string DescribeFlags(RobotStateFlags flags)
+    {
+        if (flags.HasFlag(RobotStateFlags.Stopped))
+        {
+            return "已停止";
+        }
+
+        if (flags.HasFlag(RobotStateFlags.UnderManualControl))
+        {
+            return "手动接管";
+        }
+
+        if (flags.HasFlag(RobotStateFlags.Rotating))
+        {
+            return "旋转中";
+        }
+
+        if (flags.HasFlag(RobotStateFlags.Moving))
+        {
+            return "行驶中";
+        }
+
+        if (flags.HasFlag(RobotStateFlags.Arrived))
+        {
+            return flags.HasFlag(RobotStateFlags.HasExternalTask) ? "作业中" : "到达待命";
+        }
+
+        return "空闲";
     }
 
     private void InitializeUi()
@@ -123,8 +274,16 @@ public sealed class WesSimulatorForm : Form
         });
         topPanel.Controls.Add(grpConfig);
 
-        // 2. 中部数据表格 (工单流水)
-        var grpGrid = new GroupBox { Text = "实时工单流转看板 (WES 业务视图)", Dock = DockStyle.Fill };
+        // 2. 中部：左工单流水 + 右车辆实时状态（UDP 遥测驱动）
+        var splitCenter = new SplitContainer
+        {
+            Dock = DockStyle.Fill,
+            Orientation = Orientation.Vertical,
+            SplitterDistance = 480,
+            SplitterWidth = 6,
+        };
+
+        var grpGrid = new GroupBox { Text = "实时工单流转看板 (HTTP 业务视图)", Dock = DockStyle.Fill };
         _gridOrders = new DataGridView
         {
             Dock = DockStyle.Fill,
@@ -144,11 +303,58 @@ public sealed class WesSimulatorForm : Form
         _gridOrders.Columns.Add("Status", "执行状态");
         _gridOrders.Columns.Add("Duration", "耗时(ms)");
         grpGrid.Controls.Add(_gridOrders);
-        centerPanel.Controls.Add(grpGrid);
+        splitCenter.Panel1.Controls.Add(grpGrid);
+
+        // 右侧：车辆实时状态（数据全部来自 UDP 遥测，与左侧 HTTP 业务视图互为对照）
+        var grpFleet = new GroupBox { Text = "车队实时状态 (UDP 遥测 5Hz)", Dock = DockStyle.Fill };
+        var fleetLayout = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 2,
+        };
+        fleetLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 30F));
+        fleetLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+
+        _lblTelemetryState = new Label
+        {
+            Text = "遥测: 等待 RCS 广播…（UDP 5003）",
+            Dock = DockStyle.Fill,
+            TextAlign = ContentAlignment.MiddleLeft,
+            ForeColor = Color.DimGray,
+            Padding = new Padding(4, 0, 0, 0),
+        };
+
+        _gridFleet = new DataGridView
+        {
+            Dock = DockStyle.Fill,
+            ReadOnly = true,
+            AllowUserToAddRows = false,
+            AllowUserToDeleteRows = false,
+            SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+            RowHeadersVisible = false,
+            AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
+        };
+        _gridFleet.Columns.Add("FRobot", "车辆");
+        _gridFleet.Columns.Add("FCell", "位置");
+        _gridFleet.Columns.Add("FHeading", "朝向");
+        _gridFleet.Columns.Add("FSpeed", "速度(m/s)");
+        _gridFleet.Columns.Add("FPhase", "阶段");
+        _gridFleet.Columns.Add("FWs", "工位");
+        _gridFleet.Columns.Add("FStatus", "状态");
+        _gridFleet.Columns.Add("FWait", "等待步");
+
+        fleetLayout.Controls.Add(_lblTelemetryState, 0, 0);
+        fleetLayout.Controls.Add(_gridFleet, 0, 1);
+        grpFleet.Controls.Add(fleetLayout);
+        splitCenter.Panel2.Controls.Add(grpFleet);
+
+        centerPanel.Controls.Add(splitCenter);
 
         // 3. 底部日志窗
-        var grpLogs = new GroupBox { Text = "HTTP 报文交互追踪 (Client 发送 / Server 接收)", Dock = DockStyle.Fill };
-        _lstLogs = new ListBox { Dock = DockStyle.Fill, IntegralHeight = false };
+        var grpLogs = new GroupBox { Text = "报文交互追踪 (HTTP / UDP / TCP / gRPC)", Dock = DockStyle.Fill };
+        _lstLogs = new ListBox { Dock = DockStyle.Fill, IntegralHeight = false, DrawMode = DrawMode.OwnerDrawFixed, ItemHeight = 18 };
+        _lstLogs.DrawItem += OnLogDrawItem;
         grpLogs.Controls.Add(_lstLogs);
         bottomPanel.Controls.Add(grpLogs);
 
@@ -562,9 +768,39 @@ public sealed class WesSimulatorForm : Form
         }
     }
 
+    /// <summary>
+    /// 按通道给日志着色：一眼能看出这条报文走的是哪条路。
+    /// <para>
+    /// 四条通道的报文混在一个列表里时，纯文本界面无法快速区分「这条是 HTTP 响应还是
+    /// UDP 帧」——而本系统要演示的正是四通道并存。着色是最低成本的区分手段。
+    /// </para>
+    /// </summary>
+    private void OnLogDrawItem(object? sender, DrawItemEventArgs e)
+    {
+        if (e.Index < 0 || e.Index >= _lstLogs.Items.Count)
+        {
+            return;
+        }
+
+        var text = _lstLogs.Items[e.Index]?.ToString() ?? string.Empty;
+        var color = text.Contains("[UDP", StringComparison.Ordinal) ? Color.FromArgb(110, 110, 110)
+            : text.Contains("[TCP", StringComparison.Ordinal) ? Color.FromArgb(20, 120, 60)
+            : text.Contains("[gRPC", StringComparison.Ordinal) ? Color.FromArgb(120, 60, 160)
+            : text.Contains("[HTTP", StringComparison.Ordinal) ? Color.FromArgb(0, 90, 180)
+            : Color.Black;
+
+        e.DrawBackground();
+        using var brush = new SolidBrush(color);
+        e.Graphics.DrawString(text, e.Font ?? Font, brush, e.Bounds);
+        e.DrawFocusRectangle();
+    }
+
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
         _waveTimer.Stop();
+        _fleetUiTimer.Stop();
+        _telemetryReceiver.FrameReceived -= OnTelemetryFrameReceived;
+        _telemetryReceiver.Dispose();
         _isListening = false;
         try { _listener.Stop(); } catch { }
         _httpClient.Dispose();

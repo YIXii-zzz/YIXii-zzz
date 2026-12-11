@@ -9,6 +9,7 @@ using Rcs.Core.Tasks;
 using Rcs.Core.Traffic;
 using Rcs.UI.Controls;
 using Rcs.UI.Input;
+using Rcs.UI.Services;
 
 namespace Rcs.UI.Forms;
 
@@ -119,6 +120,15 @@ public sealed class MainForm : Form
 
     /// <summary>WinForms 定时器，仅在 UI 线程触发，因此可以直接改控件状态。</summary>
     private readonly System.Windows.Forms.Timer _renderTimer = new();
+
+    /// <summary>
+    /// UDP 遥测发布桥（5Hz，经真实 socket 广播给 WES 侧）。
+    /// <para>
+    /// 为 null 表示当前没有协调器（单车模式），不产生任何网络流量。
+    /// 由 <see cref="RefreshRobot"/> 每帧驱动，内部自行节流到 200ms。
+    /// </para>
+    /// </summary>
+    private FleetTelemetryPublisher? _telemetryPublisher;
 
     /// <summary>状态栏左侧：地图尺寸与物理尺寸概览。</summary>
     private readonly ToolStripStatusLabel _mapLabel = new();
@@ -785,6 +795,10 @@ public sealed class MainForm : Form
             TaskSource = _wesWorkflowSource
         };
         _traffic.Register(_robot);
+
+        // 协调器就绪后立即挂上 UDP 遥测：从此刻起状态才会流向 WES 面板。
+        // 重建车队时会先释放旧发布器（TeardownFleet 里），此处必然拿到新的协调器。
+        EnsureTelemetryPublisher();
 
         // 【去重】TeardownFleet(keepRobotOne) 已把 R01 留在列表里；
         // 这里只在缺失时补入，否则 R01 会被加两次——快照重复画两遍（1 号看起来更大）、
@@ -2284,6 +2298,10 @@ public sealed class MainForm : Form
         _cardList.Update(EnumerateRobots(), selectedId, new RobotCardContext(_simRunning, _simPaused));
 
         UpdateStatus();
+
+        // UDP 遥测：放在刷新末尾，确保读到的本帧状态与画面完全一致。
+        // 内部按 200ms 节流，调用频率高（~62Hz）不会产生额外网络开销。
+        _telemetryPublisher?.Tick();
     }
 
     /// <summary>
@@ -2604,6 +2622,7 @@ public sealed class MainForm : Form
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
         _renderTimer.Stop();
+        ReleaseTelemetryPublisher();
         _engine.Dispose();
         foreach (var robot in _fleetRobots)
         {
@@ -2988,6 +3007,7 @@ public sealed class MainForm : Form
 
         // 停止仿真引擎并卸载车队
         _engine.Stop();
+        ReleaseTelemetryPublisher();
         TeardownFleet(keepRobotOne: false);
         _engine.Unregister(_robot.Id);
         _robot.Dispose();
@@ -3108,6 +3128,51 @@ public sealed class MainForm : Form
 
     /// <summary>当前装载的障碍图（只读），供 WES 等外部模块校验目标格可作业性。</summary>
     public GridObstacleMap CurrentObstacleMap => _map;
+
+    /// <summary>
+    /// 确保 UDP 遥测发布器已按当前协调器创建；已有则复用。
+    /// <para>
+    /// <b>为什么以协调器是否存在为准：</b>单车模式没有 <see cref="TrafficCoordinator"/>，
+    /// 也就没有「全队状态」这个概念。此时创建发布器会读到空集合，
+    /// 白白占用一个套接字与每 200ms 的一次唤醒。
+    /// </para>
+    /// </summary>
+    private void EnsureTelemetryPublisher()
+    {
+        if (_traffic is null)
+        {
+            return;
+        }
+
+        if (_telemetryPublisher is not null)
+        {
+            return;
+        }
+
+        // 委托内部每次都读 _traffic 当前值，因此协调器重建后仍指向新实例，
+        // 不需要在重建时重新注册发布器。
+        _telemetryPublisher = new FleetTelemetryPublisher(
+            () => _traffic?.Agents ?? (IReadOnlyList<TrafficAgent>)Array.Empty<TrafficAgent>(),
+            () => _traffic?.SimSeconds ?? 0d);
+    }
+
+    /// <summary>
+    /// 释放 UDP 遥测发布器（换图、关闭窗口时调用）。
+    /// <para>释放后 <see cref="RefreshRobot"/> 里的 Tick 变为空操作，不会抛异常。</para>
+    /// </summary>
+    private void ReleaseTelemetryPublisher()
+    {
+        _telemetryPublisher?.Dispose();
+        _telemetryPublisher = null;
+    }
+
+    /// <summary>当前 UDP 遥测是否启用。</summary>
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    public bool TelemetryEnabled
+    {
+        get => _telemetryPublisher?.Enabled ?? false;
+        set => _telemetryPublisher?.SetEnabled(value);
+    }
 
     /// <summary>
     /// 反查某张外部工单当前由哪台车执行（未分配时返回 null）。

@@ -13,6 +13,7 @@
   <ItemGroup>
     <ProjectReference Include="..\src\Rcs.Core\Rcs.Core.csproj" />
     <ProjectReference Include="..\src\Rcs.Contracts\Rcs.Contracts.csproj" />
+    <ProjectReference Include="..\src\Rcs.Net\Rcs.Net.csproj" />
   </ItemGroup>
 
   <ItemGroup>
