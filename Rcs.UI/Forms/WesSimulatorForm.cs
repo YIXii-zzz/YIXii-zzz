@@ -9,6 +9,7 @@ using Rcs.Contracts.Responses;
 using Rcs.Core.Grid;
 using Rcs.Core.Tasks;
 using Rcs.Net;
+using Rcs.Net.Grpc;
 using Rcs.Net.Tcp;
 using Rcs.Net.Telemetry;
 
@@ -80,6 +81,18 @@ public sealed class WesSimulatorForm : Form
     /// <summary>当前任务下发通道。</summary>
     private TaskChannel _channel = TaskChannel.Http;
 
+    /// <summary>
+    /// gRPC 车队状态客户端（流式订阅）。
+    /// <para>
+    /// 与 UDP 遥测并存，用于对照两种「服务端推、客户端收」的实现：
+    /// UDP 是无连接、可丢、按帧覆盖；gRPC 是有连接、可靠、按流有序。
+    /// </para>
+    /// </summary>
+    private readonly FleetStateClient _grpcClient = new();
+
+    /// <summary>最近一次 gRPC 推送的快照（UI 线程读取）。</summary>
+    private Grpc.Fleet.V1.FleetSnapshot? _latestGrpcSnapshot;
+
     /// <summary>车辆状态面板刷新定时器（UI 线程，200ms）。</summary>
     private readonly System.Windows.Forms.Timer _fleetUiTimer = new();
 
@@ -92,10 +105,34 @@ public sealed class WesSimulatorForm : Form
         StartCallbackServer();
         StartTelemetryReceiver();
         StartTcpClient();
+        StartGrpcClient();
 
         _waveTimer.Interval = 800; // 优化为 800ms 高频节奏，保证仓储订单源源不断
         _waveTimer.Tick += (_, _) => SendRandomTask();
     }
+
+    /// <summary>
+    /// 启动 gRPC 流式订阅（车队状态）。
+    /// </summary>
+    private void StartGrpcClient()
+    {
+        _grpcClient.StateUpdated += snapshot =>
+        {
+            // 只暂存快照，由 _fleetUiTimer 统一重绘——每帧都 BeginInvoke 会打满 UI 消息队列。
+            Volatile.Write(ref _hasGrpcData, 1);
+            _latestGrpcSnapshot = snapshot;
+        };
+
+        _grpcClient.WatchFailed += reason =>
+        {
+            if (!IsHandleCreated || IsDisposed) return;
+            BeginInvoke(() => Log($"[gRPC Client] {reason}"));
+        };
+
+        _grpcClient.StartWatch();
+    }
+
+    private int _hasGrpcData;
 
     /// <summary>
     /// 启动 TCP 长连接客户端，并把收到的受理/报工消息写进日志与看板。
@@ -226,15 +263,20 @@ public sealed class WesSimulatorForm : Form
         }
 
         var stale = snapshot.Any(s => s.IsStale);
+        var grpcOnline = Volatile.Read(ref _hasGrpcData) == 1 && _latestGrpcSnapshot is not null;
+        var grpcPart = grpcOnline
+            ? $"  |  gRPC: ✔ 流式已收 {_grpcClient.FramesReceived} 帧"
+            : "  |  gRPC: ⏳ 未连接";
+
         if (stale)
         {
             // 明确提示「数据已失效」，而不是继续显示旧坐标——否则界面看起来一切正常。
-            _lblTelemetryState.Text = $"遥测: ⚠ 中断（已收 {_telemetryReceiver.TotalFramesReceived} 帧，数据超过 {FleetTelemetryReceiver.StaleTimeout.TotalSeconds:F0}s 未更新）";
+            _lblTelemetryState.Text = $"遥测: ⚠ 中断（已收 {_telemetryReceiver.TotalFramesReceived} 帧，数据超过 {FleetTelemetryReceiver.StaleTimeout.TotalSeconds:F0}s 未更新）{grpcPart}";
             _lblTelemetryState.ForeColor = Color.DarkOrange;
         }
         else
         {
-            _lblTelemetryState.Text = $"遥测: ✔ 在线  已收 {_telemetryReceiver.TotalFramesReceived} 帧 / 丢弃 {_telemetryReceiver.TotalMalformedFrames} 畸形";
+            _lblTelemetryState.Text = $"遥测: ✔ 在线  已收 {_telemetryReceiver.TotalFramesReceived} 帧 / 丢弃 {_telemetryReceiver.TotalMalformedFrames} 畸形{grpcPart}";
             _lblTelemetryState.ForeColor = Color.FromArgb(46, 117, 89);
         }
 
@@ -947,6 +989,7 @@ public sealed class WesSimulatorForm : Form
         _telemetryReceiver.FrameReceived -= OnTelemetryFrameReceived;
         _telemetryReceiver.Dispose();
         _tcpClient.Dispose();
+        _grpcClient.Dispose();
         _isListening = false;
         try { _listener.Stop(); } catch { }
         _httpClient.Dispose();

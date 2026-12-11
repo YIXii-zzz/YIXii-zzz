@@ -12,6 +12,7 @@ namespace Rcs.Core.Tests;
 /// 而这三类正是 UDP 实现里最常见的坑。
 /// </para>
 /// </summary>
+[Collection(NetworkHostCollection.Name)]
 public sealed class FleetTelemetryUdpLoopbackTests
 {
     private static RobotTelemetry MakeRobot(byte id, ushort x, ushort y) => new(

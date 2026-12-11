@@ -2299,6 +2299,10 @@ public sealed class MainForm : Form
 
         UpdateStatus();
 
+        // gRPC 状态缓存：在 UI 线程顺带刷新，供后台 gRPC 线程无锁读取。
+        // 放在 UDP 之前，两者读到的是同一帧状态。
+        RefreshFleetTelemetryCache();
+
         // UDP 遥测：放在刷新末尾，确保读到的本帧状态与画面完全一致。
         // 内部按 200ms 节流，调用频率高（~62Hz）不会产生额外网络开销。
         _telemetryPublisher?.Tick();
@@ -3173,6 +3177,81 @@ public sealed class MainForm : Form
         get => _telemetryPublisher?.Enabled ?? false;
         set => _telemetryPublisher?.SetEnabled(value);
     }
+
+    /// <summary>
+    /// 供 gRPC 服务端读取的遥测快照缓存。
+    /// <para>
+    /// <b>为什么用缓存而不是现场读：</b>gRPC 调用发生在 Kestrel 的线程池线程上，
+    /// 而仿真状态只能在 UI 线程安全读取。若在 gRPC 回调里 <c>Invoke</c> 回 UI 线程，
+    /// 一旦 UI 线程此刻不泵消息（例如正在等某个同步结果），双方就互相等待——
+    /// 这是实测到的真实死锁，不是理论风险。
+    /// </para>
+    /// <para>
+    /// 因此改为：<see cref="RefreshRobot"/> 每帧在 UI 线程顺带刷新本缓存，
+    /// gRPC 线程只做无锁读（整体替换引用，读到的永远是某一帧的完整快照）。
+    /// 代价是数据最多落后一帧（约 16ms），完全可接受。
+    /// </para>
+    /// </summary>
+    /// <summary>
+    /// gRPC 状态缓存容器。
+    /// <para>
+    /// <b>为什么包一层引用类型：</b><see cref="Rcs.Net.Telemetry.FleetTelemetrySnapshot"/>
+    /// 是 <c>record struct</c>，无法用 <see cref="Volatile"/> 原子读写，也不能直接
+    /// <c>Interlocked.Exchange</c>。包成不可变引用对象后，引用赋值本身是原子的，
+    /// 读取方拿到的永远是一个完整版本，不会读到「半新半旧」。
+    /// </para>
+    /// </summary>
+    private sealed record FleetCacheBox(
+        Rcs.Net.Telemetry.FleetTelemetrySnapshot Snapshot,
+        string?[] TaskIds);
+
+    private FleetCacheBox? _fleetCache;
+
+    /// <summary>
+    /// 刷新 gRPC 用的状态缓存。<b>只在 UI 线程调用</b>。
+    /// </summary>
+    private void RefreshFleetTelemetryCache()
+    {
+        var agents = _traffic?.Agents;
+        if (agents is null || agents.Count == 0)
+        {
+            Volatile.Write(ref _fleetCache, new FleetCacheBox(
+                new Rcs.Net.Telemetry.FleetTelemetrySnapshot(
+                    Array.Empty<Rcs.Net.Telemetry.RobotTelemetry>(),
+                    (long)Math.Round((_traffic?.SimSeconds ?? 0d) * 1000d)),
+                Array.Empty<string?>()));
+            return;
+        }
+
+        var ids = new string?[agents.Count];
+        for (var i = 0; i < agents.Count; i++)
+        {
+            ids[i] = agents[i].CurrentTask?.ExternalTaskId;
+        }
+
+        Volatile.Write(ref _fleetCache, new FleetCacheBox(
+            Rcs.Net.Telemetry.FleetStateProjector.Project(agents, _traffic?.SimSeconds ?? 0d),
+            ids));
+    }
+
+    /// <summary>
+    /// 取当前全队遥测快照（供 gRPC 服务端使用）。
+    /// <para>
+    /// <b>无跨线程等待：</b>直接返回缓存快照，不 <c>Invoke</c> 到 UI 线程。
+    /// 缓存由 UI 线程每帧刷新（见 <see cref="RefreshFleetTelemetryCache"/>），
+    /// 因此这里在任意线程调用都是安全的，且不会被 UI 线程阻塞。
+    /// </para>
+    /// </summary>
+    public Rcs.Net.Telemetry.FleetTelemetrySnapshot CaptureFleetTelemetry()
+        => Volatile.Read(ref _fleetCache)?.Snapshot
+           ?? new Rcs.Net.Telemetry.FleetTelemetrySnapshot(
+               Array.Empty<Rcs.Net.Telemetry.RobotTelemetry>(), 0);
+
+    /// <summary>
+    /// 取每台车当前的外部单据号（与 <see cref="CaptureFleetTelemetry"/> 同序）。
+    /// </summary>
+    public IReadOnlyList<string?> CaptureFleetTaskIds()
+        => Volatile.Read(ref _fleetCache)?.TaskIds ?? Array.Empty<string?>();
 
     /// <summary>
     /// 反查某张外部工单当前由哪台车执行（未分配时返回 null）。

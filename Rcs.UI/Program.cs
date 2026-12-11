@@ -13,6 +13,7 @@ internal static class Program
 {
     private static RcsHttpTaskReceiver? _rcsHttpReceiver;
     private static TcpTaskServer? _tcpTaskServer;
+    private static RcsUiWebHost? _grpcHost;
     private static MainForm? _mainForm;
 
     /// <summary>
@@ -175,6 +176,15 @@ internal static class Program
             System.Diagnostics.Debug.WriteLine($"[RCS] TCP 通道启动失败: {ex.Message}");
         }
 
+        // 2c. 启动 gRPC 状态服务（5001）：后台线程托管，WES 可流式订阅车队状态。
+        //     单进程内同时充当服务端与客户端，是为了让「跑一个 program 全部起来」成立；
+        //     传输仍走真实 HTTP/2 回环，不是内存直传。
+        _grpcHost = new RcsUiWebHost(mainForm.CaptureFleetTelemetry, mainForm.CaptureFleetTaskIds);
+        if (!_grpcHost.Start())
+        {
+            System.Diagnostics.Debug.WriteLine($"[RCS] gRPC 宿主启动失败: {_grpcHost.StartupError}");
+        }
+
         // 让 WES 能看到「这单落到哪台车」：受理响应里直接带上执行车辆，
         // 拿不到时 WES 再靠状态查询补齐。派的谁只有 RCS 知道，不能让 WES 去猜。
         _rcsHttpReceiver.ResolveAssignedRobot = taskId =>
@@ -194,6 +204,7 @@ internal static class Program
         {
             _rcsHttpReceiver?.Dispose();
             _tcpTaskServer?.Dispose();
+            _grpcHost?.Dispose();
             if (!wesForm.IsDisposed) wesForm.Close();
         };
 
@@ -201,6 +212,7 @@ internal static class Program
         {
             _rcsHttpReceiver?.Dispose();
             _tcpTaskServer?.Dispose();
+            _grpcHost?.Dispose();
             if (!mainForm.IsDisposed) mainForm.Close();
         };
 

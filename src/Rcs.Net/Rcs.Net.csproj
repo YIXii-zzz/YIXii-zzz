@@ -13,4 +13,9 @@
     <ProjectReference Include="..\Rcs.Grpc\Rcs.Grpc.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- 纯托管 gRPC 客户端：不引入 C-core 原生库，部署简单、跨平台。 -->
+    <PackageReference Include="Grpc.Net.Client" Version="2.85.0" />
+  </ItemGroup>
+
 </Project>

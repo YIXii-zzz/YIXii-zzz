@@ -17,6 +17,7 @@ namespace Rcs.Core.Tests;
 /// 这类只有真实网络栈才会产生的行为。用内存管道替代后，这些全测不到。
 /// </para>
 /// </summary>
+[Collection(NetworkHostCollection.Name)]
 public sealed class TcpTaskChannelTests
 {
     private static CreateTaskRequest MakeRequest(string taskId) => new()

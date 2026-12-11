@@ -17,6 +17,19 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!--
+      托管 gRPC 服务端必须引用 ASP.NET Core 共享框架。
+      WinForms 项目默认使用 Microsoft.NET.Sdk，不含 Web 宿主，
+      只有显式加 FrameworkReference 才能拿到 Kestrel 与 gRPC 服务端类型。
+    -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Grpc.AspNetCore" Version="2.85.0" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Include="..\maps\*.json" Link="maps\%(FileName)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
