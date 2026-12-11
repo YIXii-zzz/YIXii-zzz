@@ -1,0 +1,67 @@
+syntax = "proto3";
+
+package rcs.fleet.v1;
+
+option csharp_namespace = "Rcs.Grpc.Fleet.V1";
+
+// 车队状态服务。
+//
+// 两种调用形态刻意并存，用于对照 gRPC 的两类 RPC：
+//   - GetSnapshot：一元 RPC，语义等同现有 REST GET /api/v1/fleet/status；
+//   - WatchState ：服务端流式 RPC，REST 无法表达——状态变化由服务端主动推送，
+//                  客户端不必轮询。这才是引入 gRPC 的真正价值所在。
+service FleetStateService {
+  rpc GetSnapshot (FleetQuery) returns (FleetSnapshot);
+  rpc WatchState  (FleetQuery) returns (stream FleetStateUpdate);
+}
+
+// 查询条件。目前只支持「看哪些车」，留出来是为了将来能按区域/状态筛选而不改签名。
+message FleetQuery {
+  // 为空表示不过滤，返回全部车辆。
+  repeated string robot_ids = 1;
+  // 相对上一帧的最小推送间隔（毫秒）。仅 WatchState 使用；0 表示用服务端默认值。
+  int32 push_interval_ms = 2;
+}
+
+// 单台机器人的状态快照。
+message RobotState {
+  string robot_id = 1;                  // "AGV-01"
+  int32 cell_x = 2;                     // 栅格列
+  int32 cell_y = 3;                     // 栅格行
+  string heading = 4;                   // North/East/South/West
+  double speed_mps = 5;                 // 当前速度（m/s）
+  bool is_moving = 6;
+  bool is_rotating = 7;
+  bool arrived = 8;
+  bool is_stopped = 9;
+  bool is_under_manual_control = 10;
+
+  // 当前执行的外部单据号；没有则空字符串。
+  string current_task_id = 11;
+  // 五阶段动线阶段（0..4）。
+  //
+  // 【重要语义】该字段只在 UI 路径（WesWorkflowTaskSource）有意义。
+  // RCS.Server 使用 HttpQueueTaskSource，不做五阶段动线，此值恒为 0。
+  // 消费方必须按「0 = 本宿主不跑五阶段动线」解释，不能当成阶段 0 处理。
+  int32 workflow_phase = 12;
+  int32 assigned_workstation_id = 13;
+
+  // 拥塞指示：本车已连续等待的步数。
+  int32 wait_steps = 14;
+}
+
+// 全队状态快照。
+message FleetSnapshot {
+  repeated RobotState robots = 1;
+  // 仿真时间（毫秒），用于消费方判断数据新鲜度。
+  int64 sim_time_ms = 2;
+  // 采集时刻（UTC 毫秒）。
+  int64 captured_at_utc_ms = 3;
+}
+
+// 流式推送的一帧。
+message FleetStateUpdate {
+  FleetSnapshot snapshot = 1;
+  // 触发本次推送的原因：step / task / manual / heartbeat。
+  string change_reason = 2;
+}
