@@ -35,6 +35,18 @@ public enum TaskChannel
 }
 
 /// <summary>
+/// 车辆状态的数据来源。
+/// </summary>
+public enum TelemetrySource
+{
+    /// <summary>UDP 遥测广播（5Hz，无连接，最新值语义）。</summary>
+    Udp,
+
+    /// <summary>gRPC 流式订阅（4Hz，可靠有序，含结构化字段）。</summary>
+    Grpc,
+}
+
+/// <summary>
 /// 仿真 WES（仓储执行系统）交互式可视化面板
 /// <para>
 /// 知识点实践：
@@ -64,6 +76,7 @@ public sealed class WesSimulatorForm : Form
     private DataGridView _gridOrders = null!;
     private DataGridView _gridFleet = null!;
     private Label _lblTelemetryState = null!;
+    private ComboBox _cboTelemetrySource = null!;
     private ListBox _lstLogs = null!;
 
     /// <summary>UDP 遥测接收端（5Hz 车队状态，来自 RCS）。</summary>
@@ -119,8 +132,9 @@ public sealed class WesSimulatorForm : Form
         _grpcClient.StateUpdated += snapshot =>
         {
             // 只暂存快照，由 _fleetUiTimer 统一重绘——每帧都 BeginInvoke 会打满 UI 消息队列。
+            // 先发布快照再置标志位：读方以标志位为准，否则可能看到「有新数据」但读到 null。
+            Volatile.Write(ref _latestGrpcSnapshot, snapshot);
             Volatile.Write(ref _hasGrpcData, 1);
-            _latestGrpcSnapshot = snapshot;
         };
 
         _grpcClient.WatchFailed += reason =>
@@ -244,6 +258,18 @@ public sealed class WesSimulatorForm : Form
     private long _telemetryFrameCount;
 
     /// <summary>
+    /// 车辆状态面板当前的数据来源。
+    /// <para>
+    /// 两种源都能产出同样的状态，但语义完全不同——把它们并列展示是本需求的目的：
+    /// <list type="bullet">
+    ///   <item><b>UDP</b>：无连接、可丢、按帧覆盖，最新值语义，带宽极省；</item>
+    ///   <item><b>gRPC</b>：HTTP/2 长流、可靠有序、自带单据号等结构化字段。</item>
+    /// </list>
+    /// </para>
+    /// </summary>
+    private TelemetrySource _telemetrySource = TelemetrySource.Udp;
+
+    /// <summary>
     /// 重绘车辆状态面板。
     /// </summary>
     private void RefreshFleetPanel()
@@ -253,43 +279,110 @@ public sealed class WesSimulatorForm : Form
             return;
         }
 
-        var snapshot = _telemetryReceiver.GetSnapshot();
-        if (snapshot.Count == 0)
+        UpdateChannelStatusLabel();
+
+        if (_telemetrySource == TelemetrySource.Grpc)
         {
-            _lblTelemetryState.Text = "遥测: 等待 RCS 广播…（UDP 5003）";
-            _lblTelemetryState.ForeColor = Color.DimGray;
+            RefreshFleetPanelFromGrpc();
+        }
+        else
+        {
+            RefreshFleetPanelFromUdp();
+        }
+    }
+
+    /// <summary>刷新顶部状态标签，同时展示两条链路各自是否健康。</summary>
+    private void UpdateChannelStatusLabel()
+    {
+        var udpOnline = _telemetryReceiver.TotalFramesReceived > 0
+            && _telemetryReceiver.LastFrameAtUtc is { } last
+            && DateTime.UtcNow - last <= FleetTelemetryReceiver.StaleTimeout;
+
+        var grpcOnline = Volatile.Read(ref _hasGrpcData) == 1;
+
+        var udpPart = udpOnline
+            ? $"UDP ✔ {_telemetryReceiver.TotalFramesReceived}帧"
+            : "UDP ✖";
+
+        var grpcPart = grpcOnline
+            ? $"gRPC ✔ {_grpcClient.FramesReceived}帧"
+            : "gRPC ⏳";
+
+        var active = _telemetrySource == TelemetrySource.Grpc ? "gRPC" : "UDP";
+        _lblTelemetryState.Text =
+            $"数据源: {active}   |   {udpPart}   |   {grpcPart}   |   " +
+            $"UDP 丢畸形 {_telemetryReceiver.TotalMalformedFrames}";
+
+        _lblTelemetryState.ForeColor = _telemetrySource == TelemetrySource.Grpc
+            ? Color.FromArgb(120, 60, 160)
+            : (udpOnline ? Color.FromArgb(46, 117, 89) : Color.DimGray);
+    }
+
+    /// <summary>用 gRPC 流式快照填充面板。</summary>
+    private void RefreshFleetPanelFromGrpc()
+    {
+        var snapshot = _latestGrpcSnapshot;
+        if (snapshot is null || snapshot.Robots.Count == 0)
+        {
             _gridFleet.Rows.Clear();
             return;
         }
 
-        var stale = snapshot.Any(s => s.IsStale);
-        var grpcOnline = Volatile.Read(ref _hasGrpcData) == 1 && _latestGrpcSnapshot is not null;
-        var grpcPart = grpcOnline
-            ? $"  |  gRPC: ✔ 流式已收 {_grpcClient.FramesReceived} 帧"
-            : "  |  gRPC: ⏳ 未连接";
+        EnsureRowCount(snapshot.Robots.Count);
 
-        if (stale)
+        for (var i = 0; i < snapshot.Robots.Count; i++)
         {
-            // 明确提示「数据已失效」，而不是继续显示旧坐标——否则界面看起来一切正常。
-            _lblTelemetryState.Text = $"遥测: ⚠ 中断（已收 {_telemetryReceiver.TotalFramesReceived} 帧，数据超过 {FleetTelemetryReceiver.StaleTimeout.TotalSeconds:F0}s 未更新）{grpcPart}";
-            _lblTelemetryState.ForeColor = Color.DarkOrange;
+            var r = snapshot.Robots[i];
+            var row = _gridFleet.Rows[i];
+
+            row.Cells["FRobot"].Value = r.RobotId;
+            row.Cells["FCell"].Value = $"({r.CellX},{r.CellY})";
+            row.Cells["FHeading"].Value = HeadingNameOf(r.Heading);
+            row.Cells["FSpeed"].Value = r.SpeedMps.ToString("F2");
+            row.Cells["FPhase"].Value = r.WorkflowPhase.ToString();
+            row.Cells["FWs"].Value = r.AssignedWorkstationId == 0 ? "-" : r.AssignedWorkstationId.ToString();
+            row.Cells["FStatus"].Value = DescribeGrpcState(r);
+            row.Cells["FWait"].Value = r.WaitSteps.ToString();
+
+            row.DefaultCellStyle.ForeColor = Color.FromArgb(120, 60, 160);
         }
-        else
+    }
+
+    /// <summary>
+    /// 把 proto 的 <c>North/East/South/West</c> 转成面板通用的中文方位。
+    /// <para>两个面板显示同一份状态，写法必须一致，否则用户会以为是两组不同的数据。</para>
+    /// </summary>
+    private static string HeadingNameOf(string heading) => heading switch
+    {
+        "North" => "北",
+        "East" => "东",
+        "South" => "南",
+        "West" => "西",
+        _ => heading,
+    };
+
+    private static string DescribeGrpcState(Grpc.Fleet.V1.RobotState r)
+    {
+        if (r.IsStopped) return "已停止";
+        if (r.IsUnderManualControl) return "手动接管";
+        if (r.IsRotating) return "旋转中";
+        if (r.IsMoving) return "行驶中";
+        if (!string.IsNullOrEmpty(r.CurrentTaskId)) return $"作业中 {r.CurrentTaskId}";
+        if (r.Arrived) return "到达待命";
+        return "空闲";
+    }
+
+    /// <summary>用 UDP 遥测填充面板。</summary>
+    private void RefreshFleetPanelFromUdp()
+    {
+        var snapshot = _telemetryReceiver.GetSnapshot();
+        if (snapshot.Count == 0)
         {
-            _lblTelemetryState.Text = $"遥测: ✔ 在线  已收 {_telemetryReceiver.TotalFramesReceived} 帧 / 丢弃 {_telemetryReceiver.TotalMalformedFrames} 畸形{grpcPart}";
-            _lblTelemetryState.ForeColor = Color.FromArgb(46, 117, 89);
+            _gridFleet.Rows.Clear();
+            return;
         }
 
-        // 行数对齐：避免每帧 Clear+重建导致选中态与滚动位置丢失。
-        while (_gridFleet.Rows.Count < snapshot.Count)
-        {
-            _gridFleet.Rows.Add();
-        }
-
-        while (_gridFleet.Rows.Count > snapshot.Count)
-        {
-            _gridFleet.Rows.RemoveAt(_gridFleet.Rows.Count - 1);
-        }
+        EnsureRowCount(snapshot.Count);
 
         for (var i = 0; i < snapshot.Count; i++)
         {
@@ -307,6 +400,26 @@ public sealed class WesSimulatorForm : Form
             row.Cells["FWait"].Value = state.IsStale ? "—" : t.WaitSteps.ToString();
 
             row.DefaultCellStyle.ForeColor = state.IsStale ? Color.Gray : Color.Black;
+        }
+    }
+
+    /// <summary>
+    /// 对齐行数。
+    /// <para>
+    /// 不用 <c>Rows.Clear()</c> 重建：那会丢掉选中行与滚动位置，
+    /// 面板每 200ms 重绘一次时用户完全无法操作。
+    /// </para>
+    /// </summary>
+    private void EnsureRowCount(int count)
+    {
+        while (_gridFleet.Rows.Count < count)
+        {
+            _gridFleet.Rows.Add();
+        }
+
+        while (_gridFleet.Rows.Count > count)
+        {
+            _gridFleet.Rows.RemoveAt(_gridFleet.Rows.Count - 1);
         }
     }
 
@@ -480,12 +593,33 @@ public sealed class WesSimulatorForm : Form
 
         _lblTelemetryState = new Label
         {
-            Text = "遥测: 等待 RCS 广播…（UDP 5003）",
+            Text = "数据源: UDP   |   等待 RCS 广播…",
             Dock = DockStyle.Fill,
             TextAlign = ContentAlignment.MiddleLeft,
             ForeColor = Color.DimGray,
             Padding = new Padding(4, 0, 0, 0),
         };
+
+        _cboTelemetrySource = new ComboBox
+        {
+            Dock = DockStyle.Right,
+            Width = 150,
+            DropDownStyle = ComboBoxStyle.DropDownList,
+            Margin = new Padding(0),
+        };
+        _cboTelemetrySource.Items.AddRange(new object[] { "UDP 遥测", "gRPC 流式" });
+        _cboTelemetrySource.SelectedIndex = 0;
+        _cboTelemetrySource.SelectedIndexChanged += (_, _) =>
+        {
+            _telemetrySource = _cboTelemetrySource.SelectedIndex == 1
+                ? TelemetrySource.Grpc
+                : TelemetrySource.Udp;
+            Log($"[WES] 车辆状态数据源切换为 {_telemetrySource}");
+        };
+
+        var headerPanel = new Panel { Dock = DockStyle.Fill };
+        headerPanel.Controls.Add(_cboTelemetrySource);
+        headerPanel.Controls.Add(_lblTelemetryState);
 
         _gridFleet = new DataGridView
         {
@@ -506,7 +640,7 @@ public sealed class WesSimulatorForm : Form
         _gridFleet.Columns.Add("FStatus", "状态");
         _gridFleet.Columns.Add("FWait", "等待步");
 
-        fleetLayout.Controls.Add(_lblTelemetryState, 0, 0);
+        fleetLayout.Controls.Add(headerPanel, 0, 0);
         fleetLayout.Controls.Add(_gridFleet, 0, 1);
         grpFleet.Controls.Add(fleetLayout);
         splitCenter.Panel2.Controls.Add(grpFleet);

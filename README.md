@@ -17,6 +17,11 @@
 ```
 RCS.slnx
 ├─ src/Rcs.Core            核心库（net10.0，无 UI 依赖，可无窗口测试）
+├─ src/Rcs.Contracts       对外契约（请求/回调 DTO，零依赖）
+├─ src/Rcs.Grpc            gRPC IDL 与生成代码（仅依赖 Contracts）
+├─ src/Rcs.Net             协议适配层（UDP 遥测 / TCP 任务 / gRPC 客户端与服务端）
+├─ src/Rcs.Server          ASP.NET Core Minimal API + TCP + gRPC 宿主
+├─ src/Rcs.Wes.Simulator   仿真 WES 服务端（HTTP 下单 + 回调接收）
 ├─ Rcs.UI                  WinForms 应用（net10.0-windows，SkiaSharp 渲染）
 └─ Rcs.Tests/
    ├─ Unit                 xUnit 单元测试（约 350 条，运动学/寻路/安全/交通/任务/回归）
@@ -52,11 +57,16 @@ dotnet run --project Rcs.UI --no-build                                # 启动�
 
 ```
         ┌────────────────────────────────────────────┐
-        │  Rcs.UI（WinForms 壳）                       │
+        │  Rcs.UI（WinForms 壳） / Rcs.Server（Web 壳） │
         │  MainForm = 组合根                           │
         │  Controls/（控件） Rendering/（Skia） Input/   │
         └───────────────┬────────────────────────────┘
                         │ 只读快照 + IRobot 契约
+        ┌───────────────▼────────────────────────────┐
+        │  Rcs.Net（协议适配：UDP / TCP / gRPC）        │
+        │  └─ Rcs.Grpc（proto 生成代码）                │
+        └───────────────┬────────────────────────────┘
+                        │ 读状态 + 写任务
         ┌───────────────▼────────────────────────────┐
         │  Rcs.Core                                   │
         │  Simulation（统一仿真线程：SimulationEngine） │
@@ -169,7 +179,52 @@ dotnet run --project Rcs.UI --no-build                                # 启动�
 
 ---
 
-## 5. 阅读顺序建议
+## 5. 对外通信层（HTTP / UDP / TCP / gRPC）
+
+RCS 对外提供**四条**通道，每条对应一个独立的协议知识点，且互不替代：
+
+| 通道 | 端口 | 方向 | 语义 | 适用场景 |
+|---|---|---|---|---|
+| REST | 5000 | WES → RCS 请求/响应 | 短连接、幂等、可重试 | 下单、查状态、查产能 |
+| UDP 遥测 | 5003 | RCS → 订阅方 单向广播 | 无连接、可丢、按帧覆盖（最新值） | 高频车辆位置刷新 |
+| TCP 任务 | 5002 | 双向长连接 | 有序、可靠、有受理回执 | 任务下行 + 报工上行 |
+| gRPC | 5001 | 双向，含服务端流 | HTTP/2 多路复用 + 强类型 IDL | 车队状态订阅、跨语言集成 |
+
+> **为什么 gRPC 必须单独占一个端口**：明文（h2c）下没有 ALPN 协商，无法与 HTTP/1.1
+> 共用监听端口。`RcsUiWebHost` 因此单独监听 5001 并强制 `HttpProtocols.Http2`。
+
+### 分层与依赖
+
+```
+Rcs.Contracts  ←  Rcs.Core  ←  Rcs.Net  ←  { Rcs.Server, Rcs.UI }
+                                    ↑
+                                Rcs.Grpc  ←  Rcs.Net
+```
+
+- `Rcs.Core` / `Rcs.Contracts` 保持**零外部依赖**，不感知任何协议。
+- `Rcs.Net` 是唯一允许读取 Core 运行状态并序列化为三种协议的适配层。
+- `FleetStateProjector` 是**唯一**把 `TrafficAgent` + `IRobot` 转成对外状态的地方——
+  四条通道拿到的是同一份投影结果，不存在「HTTP 报的值和 UDP 报的不一样」。
+
+### WES 仿真控制台（`Rcs.UI/Forms/WesSimulatorForm.cs`）
+
+一个可交互的仿真 WES，用来把上述四条通道跑通并肉眼对照：
+
+- **任务下发**：下拉框切 `HTTP` / `TCP`，同一份 `CreateTaskRequest` 走两条路径。
+- **车辆状态**：下拉框切 `UDP 遥测` / `gRPC 流式`，面板并列展示两种「服务端推、客户端收」。
+  两源在稳定态下产出的行**逐字一致**（`UDP` 黑色、`gRPC` 紫色，仅作来源标识）。
+- **报文追踪**：日志区按 `[HTTP]` `[UDP` `[TCP]` `[gRPC` 前缀着色，可直观看到帧节奏差异。
+- **失效可见**：UDP 超过 2 s 无帧时整列置灰显示「遥测中断」，不会继续展示旧坐标冒充正常。
+
+### 线程安全约订（踩过的坑）
+
+UI 线程每帧把车队快照写入缓存（`RefreshFleetTelemetryCache`），后台 gRPC 线程只做
+`Volatile.Read`。**禁止**在 gRPC 处理线程上 `Control.Invoke` 回 UI 线程取数：
+UI 线程若不泵消息（例如被同步等待），两侧会互等成死锁。
+
+---
+
+## 6. 阅读顺序建议
 
 1. `Grid/GridPrimitives.cs` + `GridCellGeometry.cs` —— 先懂坐标约定（格心基准、Floor 取整）。
 2. `Robots/IRobot.cs` —— 统一契约，建立「机器人能做什么」的全景。
@@ -183,7 +238,7 @@ dotnet run --project Rcs.UI --no-build                                # 启动�
 
 ---
 
-## 6. 约定
+## 7. 约定
 
 - 注释与文档用中文；命名用英文 PascalCase。
 - 「米→格」换算只允许 `GridCellGeometry.CellAt` 一处实现；车体尺寸真源只有 `RobotPhysicalSpec`。
