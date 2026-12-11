@@ -395,18 +395,21 @@ public sealed class WesSimulatorForm : Form
     /// </summary>
     private async Task PollRobotAssignmentAsync(string taskId, DataGridViewRow row)
     {
-        const int maxAttempts = 20;
+        // 阶梯轮询：前 20 次（高频 500ms，共 10s）；随后 50 次（平缓 1000ms，共 50s），总计平稳覆盖 60s 派单窗口
+        const int maxAttempts = 70;
         for (var attempt = 0; attempt < maxAttempts; attempt++)
         {
-            await Task.Delay(500);
+            var delayMs = attempt < 20 ? 500 : 1000;
+            await Task.Delay(delayMs);
             if (_httpClient is null || row.DataGridView is null || row.IsNewRow)
             {
                 return; // 窗体或行已销毁，停止轮询。
             }
 
-            if (Equals(row.Cells["Status"].Value, "Completed"))
+            var currentStatus = row.Cells["Status"].Value?.ToString();
+            if (currentStatus is "Completed" or "Failed" or "Rejected")
             {
-                return; // 工单已完成闭环，无需再轮询接单车辆
+                return; // 工单已达终态，无需再轮询接单车辆
             }
 
             try
@@ -516,16 +519,28 @@ public sealed class WesSimulatorForm : Form
 
     private void HandleTaskCompleted(TaskCompletedReport report)
     {
-        Log($"[HTTP Server] <- 收到 RCS 报工! TaskId: {report.TaskId}, 小车: {report.RobotId}, 用时: {report.ExecutionDurationMs}ms");
+        Log($"[HTTP Server] <- 收到 RCS 报工! TaskId: {report.TaskId}, 小车: {report.RobotId}, 状态: {report.Status}, 用时: {report.ExecutionDurationMs}ms");
 
         foreach (DataGridViewRow row in _gridOrders.Rows)
         {
             if (row.Cells["TaskId"].Value?.ToString() == report.TaskId)
             {
-                row.Cells["Status"].Value = "Completed";
-                row.Cells["Robot"].Value = report.RobotId ?? "-";
-                row.Cells["Duration"].Value = report.ExecutionDurationMs;
-                row.DefaultCellStyle.BackColor = Color.FromArgb(220, 255, 220); // 绿色完成
+                if (report.Status == TaskExecutionStatus.Failed)
+                {
+                    row.Cells["Status"].Value = "Failed";
+                    row.Cells["Robot"].Value = "-";
+                    row.Cells["Duration"].Value = "-";
+                    row.DefaultCellStyle.BackColor = Color.FromArgb(255, 230, 230); // 浅红色失败
+                }
+                else
+                {
+                    row.Cells["Status"].Value = "Completed";
+                    row.Cells["Robot"].Value = !string.IsNullOrWhiteSpace(report.RobotId) && report.RobotId != "-"
+                        ? report.RobotId
+                        : (row.Cells["Robot"].Value ?? "-");
+                    row.Cells["Duration"].Value = report.ExecutionDurationMs;
+                    row.DefaultCellStyle.BackColor = Color.FromArgb(220, 255, 220); // 绿色完成
+                }
                 break;
             }
         }

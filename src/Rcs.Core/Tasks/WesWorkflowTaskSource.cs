@@ -248,6 +248,20 @@ public sealed class WesWorkflowTaskSource : ITaskSource, IFailedTaskReclaimer, I
             {
                 // 记为已完结，使其从待办口径里彻底消失（active/pending 都不再计入）。
                 nextTask.CompletedAtUtc = DateTime.UtcNow;
+
+                // 核心闭环：绝不静默丢弃！必须向外部系统回调报告该工单因不可作业而失败/拒绝，
+                // 杜绝外部监控控制台永远停留在无车辆、无耗时的虚假 Pending 状态！
+                TaskCompleted?.Invoke(new HttpTaskCompletedArgs
+                {
+                    Task = nextTask,
+                    RobotId = 0,
+                    DurationMs = 0,
+                    DurationSimSeconds = 0,
+                    CompletedAtSimSeconds = context.SimSeconds,
+                    IsSuccess = false,
+                    ErrorMessage = $"目标格 ({nextTask.TargetCell.Column},{nextTask.TargetCell.Row}) 在当前地图不可作业或不是合法货架格"
+                });
+
                 continue;
             }
 

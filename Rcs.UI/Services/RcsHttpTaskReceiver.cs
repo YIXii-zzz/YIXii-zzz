@@ -131,9 +131,15 @@ public sealed class RcsHttpTaskReceiver : IDisposable
     }
 
     /// <summary>
-    /// 当小车到达目标点后，异步向 WES 报工回调
+    /// 当小车到达目标点或任务完结/失败时，异步向 WES 报工回调
     /// </summary>
-    public async Task ReportTaskCompletedAsync(string? callbackUrl, string taskId, int robotId, long durationMs)
+    public async Task ReportTaskCompletedAsync(
+        string? callbackUrl,
+        string taskId,
+        int robotId,
+        long durationMs,
+        TaskExecutionStatus status = TaskExecutionStatus.Completed,
+        string? errorMessage = null)
     {
         if (string.IsNullOrWhiteSpace(callbackUrl)) return;
 
@@ -142,10 +148,11 @@ public sealed class RcsHttpTaskReceiver : IDisposable
             var report = new TaskCompletedReport
             {
                 TaskId = taskId,
-                Status = TaskExecutionStatus.Completed,
-                RobotId = $"AGV-{robotId:D2}",
+                Status = status,
+                RobotId = robotId > 0 ? $"AGV-{robotId:D2}" : "-",
                 CompletedTimeUtc = DateTime.UtcNow,
-                ExecutionDurationMs = durationMs
+                ExecutionDurationMs = durationMs,
+                ErrorMessage = errorMessage
             };
 
             await _httpClient.PostAsJsonAsync(callbackUrl, report);

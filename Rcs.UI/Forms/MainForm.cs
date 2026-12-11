@@ -3144,7 +3144,7 @@ public sealed class MainForm : Form
         TaskKind kind = TaskKind.ShelfPick,
         int priority = 1,
         string? callbackUrl = null,
-        Action<int>? onArrived = null)
+        Action<HttpTaskCompletedArgs>? onArrived = null)
     {
         if (InvokeRequired)
         {
@@ -3171,13 +3171,38 @@ public sealed class MainForm : Form
                 if (args.Task.TaskId == taskId)
                 {
                     _wesWorkflowSource.TaskCompleted -= OnCompleted;
-                    onArrived.Invoke(args.RobotId);
+                    onArrived.Invoke(args);
                 }
             }
             _wesWorkflowSource.TaskCompleted += OnCompleted;
         }
 
-        return _wesWorkflowSource.EnqueueTask(taskId, goal, workstationId, kind, priority, callbackUrl);
+        var success = _wesWorkflowSource.EnqueueTask(taskId, goal, workstationId, kind, priority, callbackUrl);
+        if (!success && onArrived is not null)
+        {
+            // 入队直接失败（如目标不可达/非货架作业格）：立即向发起方报告 Failed，绝不在队列外静默悬挂
+            onArrived.Invoke(new HttpTaskCompletedArgs
+            {
+                Task = new HttpTaskRecord
+                {
+                    TaskId = taskId,
+                    TargetCell = goal,
+                    WorkstationId = workstationId,
+                    Kind = kind,
+                    Priority = priority,
+                    CallbackUrl = callbackUrl,
+                    CompletedAtUtc = DateTime.UtcNow
+                },
+                RobotId = 0,
+                DurationMs = 0,
+                DurationSimSeconds = 0,
+                CompletedAtSimSeconds = 0,
+                IsSuccess = false,
+                ErrorMessage = $"目标格 ({goal.Column},{goal.Row}) 入队即被拒：不可作业或目标非法"
+            });
+        }
+
+        return success;
     }
 
     /// <summary>
@@ -3248,10 +3273,10 @@ public sealed class MainForm : Form
             kind: TaskKind.ShelfPick,
             priority: 1,
             callbackUrl: null,
-            onArrived: robotId =>
+            onArrived: args =>
             {
-                ReportExternalTaskCompleted(robotId, startSim);
-                onCompleted(robotId);
+                ReportExternalTaskCompleted(args.RobotId, startSim);
+                onCompleted(args.RobotId);
             });
     }
 

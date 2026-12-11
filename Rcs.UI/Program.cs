@@ -1,3 +1,4 @@
+using Rcs.Contracts.Enums;
 using Rcs.Core.Grid;
 using Rcs.Core.Tasks;
 using Rcs.UI.Forms;
@@ -47,10 +48,17 @@ internal static class Program
                     TaskKind.ShelfPick,
                     req.Priority,
                     req.CallbackUrl,
-                    robotId =>
+                    args =>
                     {
                         long durationMs = (long)(DateTime.UtcNow - startTime).TotalMilliseconds;
-                        _ = _rcsHttpReceiver.ReportTaskCompletedAsync(req.CallbackUrl, req.TaskId, robotId, durationMs);
+                        var status = args.IsSuccess ? TaskExecutionStatus.Completed : TaskExecutionStatus.Failed;
+                        _ = _rcsHttpReceiver.ReportTaskCompletedAsync(
+                            req.CallbackUrl,
+                            req.TaskId,
+                            args.RobotId,
+                            durationMs,
+                            status,
+                            args.ErrorMessage);
                     });
             });
         };

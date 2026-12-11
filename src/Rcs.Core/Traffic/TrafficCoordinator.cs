@@ -4328,10 +4328,15 @@ public sealed class TrafficCoordinator
                 }
             }
 
+            // 等待段授权：正常流水中前车过弯只需 0.2~0.4s，在此期间（WaitSteps < DeadlockSteps）依靠停等解决，绝不随意重规划。
+            // 但若前车停滞、下游拥堵或已到达阻塞通道，导致等待步数持续达到或超过死锁阈值，
+            // 说明停等已经彻底失效，不再封锁重规划，允许后车自适应换道绕行！
+            var isShortWaitSegment = reason?.StartsWith("等待段授权") == true && agent.WaitSteps < DeadlockSteps;
+
             var canResolveByStopWaiting = isCrossingConflict
                 || isWaitingForResource
                 || isDistantObstacle
-                || reason?.StartsWith("等待段授权") == true
+                || isShortWaitSegment
                 || reason?.Contains("退避") == true;
 
             var replanAllowed = !canResolveByStopWaiting
@@ -5186,7 +5191,8 @@ public sealed class TrafficCoordinator
     /// </summary>
     private bool ReplanAround(TrafficAgent agent)
     {
-        if (agent.Goal is not { } goal || agent.Robot.IsRotatingNow)
+        var rawGoal = agent.Goal ?? agent.Robot.NavigationDestination;
+        if (rawGoal is not { } goal || agent.Robot.IsRotatingNow)
         {
             return false;
         }
@@ -5258,6 +5264,7 @@ public sealed class TrafficCoordinator
         if (probe.Found)
         {
             robot.NavigateAlong(probe);
+            agent.Goal ??= goal;
             agent.ReplanCooldownSteps = 0;
             agent.ConsecutiveReplans++;
             LastArbitration = $"R{robot.Id:00} 绕路重规划 → ({goal.Column},{goal.Row})";

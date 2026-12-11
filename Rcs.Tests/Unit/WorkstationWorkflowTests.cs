@@ -335,4 +335,162 @@ public sealed class WorkstationWorkflowTests
         Assert.Equal(shelfPickTarget, a1.Goal.Value);
         Assert.Equal("WES-TEST-RECOVER", a1.CurrentTask?.ExternalTaskId);
     }
+
+    /// <summary>
+    /// 验证本轮修复的直角交汇死锁核心场景：
+    /// 前车（朝南）因车尾侵入拐角格，且前车停滞不前（模拟下游受阻）；
+    /// 后车（朝西）原本路径需经拐角南折，在等待段授权超过阈值后，必须能自适应换道重规划，绕开停滞的前车！
+    /// </summary>
+    [Fact]
+    public void 正交拐角处前车停滞导致等待段授权超时应自动换道绕行()
+    {
+        var map = GridObstacleMap.CreateDemo(Grid);
+        var traffic = new TrafficCoordinator(Grid, map, seed: 100);
+
+        using var engine = new SimulationEngine();
+        engine.Traffic = traffic;
+
+        // 车 B（前车）：朝南停在 (10, 11)，车身长 0.85m 尾部侵入 (10, 10) 拐角格；模拟前车停止
+        var posB = new GridPoint(10, 11);
+        var rB = new Robot(2, Grid, posB, GridDirection.South);
+        rB.SetObstacleMap(map);
+        engine.Register(rB);
+        var aB = traffic.Register(rB);
+        rB.SetStopped(true); // 模拟前车因故障或下游卡死停止
+
+        // 车 A（后车）：朝西位于 (11, 10)，目标为南侧 (10, 14)
+        var posA = new GridPoint(11, 10);
+        var goalA = new GridPoint(10, 14);
+        var rA = new Robot(1, Grid, posA, GridDirection.West);
+        rA.SetObstacleMap(map);
+        engine.Register(rA);
+        var aA = traffic.Register(rA);
+        aA.Goal = goalA;
+        rA.NavigateTo(goalA);
+
+        // 步进仿真：后车在起初 50 步内等待段授权，随后超过死锁阈值，应自动触发重规划绕行
+        bool replanned = false;
+        var initialPathLength = rA.Snapshot.RouteWorld.Length;
+
+        for (var step = 0; step < 500; step++)
+        {
+            traffic.Step(0.01);
+            rA.Advance(0.01);
+
+            // 若路径已发生重规划换道，或状态已显示绕路
+            if (traffic.LastArbitration?.Contains("绕路重规划") == true)
+            {
+                replanned = true;
+                break;
+            }
+        }
+
+        // 断言：后车必须触发绕路重规划，绝不在原地硬等 15 秒！
+        Assert.True(replanned, $"后车未能及时自救绕行，LastArbitration={traffic.LastArbitration}, LastReason={aA.LastReason}, WaitSteps={aA.WaitSteps}");
+    }
+
+    /// <summary>
+    /// 验证已到达车辆停泊在主干道/拐角处时，在途车超时后能够主动绕开静态车，不被 Arrived 判定忽视。
+    /// </summary>
+    [Fact]
+    public void 正交拐角处已到达停泊车辆阻挡在途车应能触发在途车自适应重规划()
+    {
+        var map = GridObstacleMap.CreateDemo(Grid);
+        var traffic = new TrafficCoordinator(Grid, map, seed: 100);
+
+        using var engine = new SimulationEngine();
+        engine.Traffic = traffic;
+
+        // 车 B（已到达停泊车）：朝南位于 (10, 11)，已到达
+        var posB = new GridPoint(10, 11);
+        var rB = new Robot(2, Grid, posB, GridDirection.South);
+        rB.SetObstacleMap(map);
+        engine.Register(rB);
+        var aB = traffic.Register(rB);
+        rB.NavigateTo(posB);
+        Assert.True(rB.Arrived);
+        aB.Goal = posB;
+
+        // 车 A（在途车）：朝西位于 (11, 10)，目标为 (10, 14)
+        var posA = new GridPoint(11, 10);
+        var goalA = new GridPoint(10, 14);
+        var rA = new Robot(1, Grid, posA, GridDirection.West);
+        rA.SetObstacleMap(map);
+        engine.Register(rA);
+        var aA = traffic.Register(rA);
+        aA.Goal = goalA;
+        rA.NavigateTo(goalA);
+
+        // 步进仿真推进
+        bool replanned = false;
+        for (var step = 0; step < 500; step++)
+        {
+            traffic.Step(0.01);
+            rA.Advance(0.01);
+
+            if (traffic.LastArbitration?.Contains("绕路重规划") == true)
+            {
+                replanned = true;
+                break;
+            }
+        }
+
+        Assert.True(replanned, $"在途车未能绕开已到达停泊车，LastArbitration={traffic.LastArbitration}, LastReason={aA.LastReason}, WaitSteps={aA.WaitSteps}");
+    }
+
+    /// <summary>
+    /// 验证本轮修复的核心痛点：
+    /// 当 WES 待办队列中存在因地图变更或坐标异常导致不可作业的目标时，
+    /// 出队时系统绝不静默丢弃（杜绝在 WES 看板永久挂死在 Pending），必须显式触发失败报工回调！
+    /// </summary>
+    [Fact]
+    public void 出队时遇到不可作业非法目标工单应触发失败回调绝不静默挂起()
+    {
+        var map = GridObstacleMap.CreateDemo(Grid);
+        var taskSource = new WesWorkflowTaskSource(Grid, map) { RoamAllowed = false };
+        var traffic = new TrafficCoordinator(Grid, map, seed: 100)
+        {
+            RoamEnabled = true,
+            TaskSource = taskSource
+        };
+
+        using var engine = new SimulationEngine();
+        engine.Traffic = traffic;
+
+        // 生成一台空闲就绪小车
+        var r1 = new Robot(1, Grid, new GridPoint(1, 3), GridDirection.East);
+        r1.SetObstacleMap(map);
+        engine.Register(r1);
+        var a1 = traffic.Register(r1);
+        a1.RoamEnabled = true;
+
+        // 监听报工事件
+        HttpTaskCompletedArgs? reportedArgs = null;
+        taskSource.TaskCompleted += args => reportedArgs = args;
+
+        // 直接向队列底层注入一张非法坐标工单（例如地图外部或障碍内部），模拟入队后地图动态变更的死单
+        var invalidCell = new GridPoint(0, 0); // (0,0) 非货架作业格
+        var failedRecord = new HttpTaskRecord
+        {
+            TaskId = "WES-DEAD-ORDER-027",
+            TargetCell = invalidCell,
+            WorkstationId = 6,
+            Kind = TaskKind.ShelfPick,
+            Priority = 1
+        };
+
+        // 通过私有字段或直接入队（因为 EnqueueTask 会校验，模拟入队后不可达或直接出队丢弃分支）
+        var pendingQueueField = typeof(WesWorkflowTaskSource).GetField("_pendingQueue", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+        var queue = (System.Collections.Concurrent.ConcurrentQueue<HttpTaskRecord>)pendingQueueField.GetValue(taskSource)!;
+        queue.Enqueue(failedRecord);
+
+        // 步进仿真：小车出队该无效单
+        traffic.Step(0.01);
+
+        // 断言：系统绝不能静默丢弃，必须触发报工且状态为 Failed！
+        Assert.NotNull(reportedArgs);
+        Assert.Equal("WES-DEAD-ORDER-027", reportedArgs.Task.TaskId);
+        Assert.False(reportedArgs.IsSuccess);
+        Assert.Contains("不可作业", reportedArgs.ErrorMessage);
+    }
 }

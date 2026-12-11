@@ -34,6 +34,12 @@ public sealed class HttpTaskCompletedArgs : EventArgs
     public required HttpTaskRecord Task { get; init; }
     public int RobotId { get; init; }
 
+    /// <summary>是否执行成功；false 表示因不可作业/被拒等原因失败完结</summary>
+    public bool IsSuccess { get; init; } = true;
+
+    /// <summary>失败原因描述（成功时为 null）</summary>
+    public string? ErrorMessage { get; init; }
+
     /// <summary>墙钟执行时长（毫秒），用于对外报工。</summary>
     public long DurationMs { get; init; }
 
